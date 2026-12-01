@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>English B2 · 3 сар</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, encouraging, game-like — but calm black & white
+   IDEA: a winding lesson path like a board game, 12 units × 5 days
+   PICTURE: the path itself with round day nodes, a little ink-drop mascot
+   COLOUR and TYPE: white / glossy black / grey, green only for "correct", red only for "wrong"; Nunito rounded
+   LAYOUT: phone-width app column, sticky stats bar, bottom nav, full-screen lessons; no shadows */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#777,#9a9a9a);--line:light-dark(#e8e8e8,#2a2a2a);--soft:light-dark(#f4f4f4,#181818);--ok:#16a34a;--okbg:light-dark(#e8f8ee,#0f2618);--bad:#dc2626;--badbg:light-dark(#fdeeee,#2b1212)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+button{font-family:inherit;cursor:pointer;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.app{max-width:600px;margin:0 auto;padding:0 16px calc(180px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 0 12px;border-bottom:2px solid var(--line)}
+.stat{display:flex;align-items:center;gap:6px;font-weight:900;font-size:17px}
+.stat.off{color:var(--mute)}
+.ring{position:relative;width:38px;height:38px}.ring svg{position:absolute;inset:0}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--bg);border-top:2px solid var(--line);display:flex;justify-content:center;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.nav button{flex:1;max-width:150px;min-height:56px;border:2px solid transparent;border-radius:16px;background:none;color:var(--mute);font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.nav button.on{border-color:var(--ink);color:var(--ink)}
+.month{text-align:center;color:var(--mute);font-weight:800;font-size:14px;margin:34px 0 0;display:flex;align-items:center;gap:12px}
+.month::before,.month::after{content:"";flex:1;height:2px;background:var(--line)}
+.unit{background:var(--ink);color:var(--bg);border-radius:22px;padding:18px 20px;margin:18px 0 10px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.unit small{display:block;opacity:.65;font-weight:800;font-size:13px}
+.unit h3{margin:2px 0 0;font-size:20px;line-height:1.2}
+.unit button{flex:none;width:48px;height:48px;border-radius:14px;border:2px solid currentColor;background:none;color:var(--bg);display:grid;place-items:center;opacity:.9}
+.path{display:flex;flex-direction:column;gap:22px;padding:26px 0 8px}
+.nwrap{display:flex;justify-content:center}
+.node{width:78px;height:78px;border-radius:50%;border:0;display:grid;place-items:center;position:relative;background:var(--line);color:var(--mute)}
+.node.av{background:var(--bg);color:var(--ink);border:4px solid var(--ink)}
+.node.done{background:var(--ink);color:var(--bg)}
+.node.cur{background:var(--ink);color:var(--bg);outline:6px solid var(--line);outline-offset:5px;animation:bob 2.2s ease-in-out infinite}
+.node .lbl{position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%);background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:3px 12px;font-weight:900;font-size:13px;white-space:nowrap}
+.node .dn{position:absolute;top:100%;margin-top:6px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;color:var(--mute);white-space:nowrap}
+.trophy{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;border:3px dashed var(--line);color:var(--mute)}
+.trophy.on{border:3px solid var(--ink);color:var(--ink)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hero{display:flex;gap:16px;align-items:center;margin:22px 0 6px}
+.bubble{border:2px solid var(--line);border-radius:18px;padding:12px 16px;font-weight:700;position:relative}
+h1{font-size:30px;line-height:1.1;margin:0;font-weight:900;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.mute{color:var(--mute)}
+.back{display:flex;align-items:center;gap:12px;padding:16px 0}
+.ib{width:44px;height:44px;border-radius:14px;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;flex:none}
+.lcard{display:flex;gap:14px;align-items:center;padding:14px 16px;border:2px solid var(--line);border-radius:20px;margin:10px 0;width:100%;background:var(--bg);text-align:left;font-size:16px}
+.lcard:hover{border-color:var(--ink)}
+.lcard .ico{width:52px;height:52px;border-radius:16px;background:var(--soft);display:grid;place-items:center;flex:none}
+.lcard.done .ico{background:var(--ink);color:var(--bg)}
+.lcard b{display:block;font-size:17px}
+.lcard .meta{margin-left:auto;text-align:right;font-weight:800;font-size:14px;color:var(--mute);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:var(--soft);font-weight:800;font-size:13px}
+.daybar{height:14px;background:var(--line);border-radius:10px;overflow:hidden;margin:14px 0 6px}.daybar i{display:block;height:100%;background:var(--ink);border-radius:10px}
+.btn{min-height:54px;border-radius:16px;border:0;background:var(--ink);color:var(--bg);font-weight:900;font-size:16px;padding:0 26px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.01em}
+.btn.w{width:100%}
+.btn.ok{background:var(--ok);color:#fff}.btn.bad{background:var(--bad);color:#fff}
+.btn.ghost{background:none;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{background:var(--line);color:var(--mute);cursor:not-allowed}
+.shead{display:flex;align-items:center;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 0 8px}
+.pbar{flex:1;height:16px;background:var(--line);border-radius:10px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ok);border-radius:10px;transition:width .3s}
+.combo{font-weight:900;color:var(--ok);font-size:14px;white-space:nowrap}
+.kind{font-weight:800;color:var(--mute);font-size:14px;margin-top:18px}
+.prompt{font-size:22px;font-weight:900;line-height:1.3;margin:6px 0 22px;text-wrap:balance}
+.blank{display:inline-block;min-width:70px;border-bottom:3px solid var(--ink);margin:0 4px}
+.choices{display:grid;gap:10px}.choices.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ch{border:2px solid var(--line);border-radius:16px;min-height:58px;padding:10px 16px;font-weight:700;font-size:17px;background:var(--bg);text-align:left;display:flex;align-items:center;gap:12px}
+.ch kbd{flex:none;width:26px;height:26px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font:800 12px Nunito;color:var(--mute)}
+.ch.sel{border-color:var(--ink);background:var(--soft)}
+.ch.right{border-color:var(--ok);color:var(--ok)}.ch.wrong{border-color:var(--bad);color:var(--bad)}
+.word{display:flex;align-items:center;gap:16px;margin:4px 0 24px}
+.word .w{font-size:34px;font-weight:900;line-height:1.1}
+.spk{width:56px;height:56px;border-radius:18px;background:var(--ink);color:var(--bg);border:0;display:grid;place-items:center;flex:none}
+.spk.lg{width:120px;height:120px;border-radius:32px;margin:10px auto 26px}
+.ansline{min-height:66px;border-bottom:2px solid var(--line);border-top:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;margin-bottom:22px;align-content:flex-start}
+.bankrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tok{border:2px solid var(--line);border-radius:14px;padding:8px 14px;font-weight:800;font-size:17px;background:var(--bg);min-height:48px;animation:pop .15s}
+.tok.used{visibility:hidden}
+.match{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mt{border:2px solid var(--line);border-radius:16px;min-height:60px;padding:8px 12px;font-weight:800;font-size:16px;background:var(--bg)}
+.mt.sel{border-color:var(--ink);background:var(--soft)}
+.mt.gone{border-color:var(--ok);color:var(--ok);opacity:.35;pointer-events:none}
+.mt.err{border-color:var(--bad);color:var(--bad);animation:shake .3s}
+input.ty,textarea{width:100%;font:700 18px Nunito;padding:14px 16px;border:2px solid var(--line);border-radius:16px;background:var(--soft);color:var(--ink)}
+textarea{min-height:240px;font-weight:600;font-size:17px;line-height:1.6;resize:vertical}
+.hintex{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:16px;font-weight:700}
+.foot{position:fixed;bottom:0;left:0;right:0;z-index:8;border-top:2px solid var(--line);background:var(--bg);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.foot .in{max-width:600px;margin:0 auto;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.foot.ok{background:var(--okbg);border-color:transparent;color:var(--ok)}
+.foot.bad{background:var(--badbg);border-color:transparent;color:var(--bad)}
+.foot .msg{flex:1 1 260px;font-weight:700;font-size:15px}
+.foot .msg b{display:block;font-size:21px;font-weight:900}
+.foot .btn{flex:0 0 auto;min-width:160px}
+.card{border:2px solid var(--line);border-radius:20px;padding:18px 20px;margin:12px 0}
+.card.ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.slide{min-height:50vh}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:10px 6px;border-bottom:2px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-size:13px}
+.exr{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:2px solid var(--line)}
+.exr .spk{width:44px;height:44px;border-radius:14px}
+.bad2{border:2px dashed var(--line);border-radius:16px;padding:12px 16px;margin:8px 0}
+.dots{display:flex;gap:6px;justify-content:center;margin:12px 0}.dots i{width:28px;height:6px;border-radius:6px;background:var(--line)}.dots i.on{background:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.tile{border:2px solid var(--line);border-radius:18px;padding:14px 8px;text-align:center}
+.tile b{display:block;font-size:26px;font-weight:900;line-height:1.1}.tile span{font-size:13px;font-weight:800;color:var(--mute)}
+.end{text-align:center;padding-top:40px}
+.end .mas{animation:pop .4s}
+.timer{font-size:56px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0}
+.wl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:2px solid var(--line)}
+.wl .spk{width:40px;height:40px;border-radius:12px}
+.wl b{display:block}.wl .weak{margin-left:auto;font-size:12px;font-weight:900;color:var(--bad);white-space:nowrap}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:140px;margin:10px 0 4px}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;font-size:12px;font-weight:800;color:var(--mute)}
+.bars i{display:block;width:100%;border-radius:8px 8px 4px 4px;background:var(--ink);min-height:4px}
+.res a{display:block;border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin:8px 0;text-decoration:none}
+.res a span{display:block;color:var(--mute);font-size:14px;font-weight:600}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:2px solid var(--line)}
+.sw{width:56px;height:32px;border-radius:20px;border:0;background:var(--line);position:relative;flex:none}.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--bg);transition:left .2s}.sw.on{background:var(--ink)}.sw.on::after{left:28px}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;font-weight:800;z-index:30;animation:pop .2s;max-width:90vw;text-align:center}
+
+.k-s{--c:light-dark(#2563eb,#7aa7ff)}.k-a{--c:light-dark(#ea580c,#ff9a5c)}.k-v{--c:light-dark(#059669,#4ade80)}.k-e{--c:light-dark(#7c3aed,#b794ff)}.k-t{--c:light-dark(#db2777,#f472b6)}.k-n{--c:light-dark(#dc2626,#f87171)}.k-x{--c:var(--mute)}
+.k{color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);font-weight:900;border-radius:7px;padding:0 4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 18px}.legend .k{font-size:13px;padding:4px 10px;border-radius:999px}
+.fbig{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:10px 0}
+.chip{color:var(--c);border:2.5px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--bg));border-radius:16px;padding:10px 14px;font-weight:900;font-size:clamp(18px,4.6vw,24px);line-height:1.15;display:flex;flex-direction:column;justify-content:center}
+.chip small{font-size:12px;font-weight:800;opacity:.85;margin-top:3px}
+.plus{align-self:center;font-weight:900;font-size:24px;color:var(--mute);padding:0 2px}
+.ftxt{align-self:center;font-weight:800;color:var(--mute);font-size:16px}
+.ovr{border:2px solid var(--line);border-radius:20px;padding:14px 16px;margin:12px 0}
+.ovh{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;margin-bottom:4px}
+.num{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:14px;flex:none}
+.bigs{font-size:22px;font-weight:700;line-height:1.6}
+.when{background:var(--soft);border-radius:18px;padding:14px 18px;margin:10px 0 18px;font-size:18px;font-weight:600}.when b{display:block;font-size:14px;color:var(--mute);font-weight:900}
+.brkbox{border:2.5px solid var(--ink);border-radius:22px;padding:18px 14px 14px;margin:8px 0}
+.brk{display:flex;flex-wrap:wrap;gap:14px 8px;align-items:flex-start;justify-content:center}
+.bc{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--c)}
+.bc .tx{font-size:clamp(22px,6.4vw,34px);font-weight:900;line-height:1.1;padding:4px 8px 6px;border-radius:12px;background:color-mix(in srgb,var(--c) 12%,transparent);border-bottom:4px solid var(--c)}
+.bc.k-x .tx{background:none;color:var(--ink);border-bottom-color:var(--line)}
+.bc .lb{font-size:12px;font-weight:900;text-align:center;max-width:110px;line-height:1.2}
+.brkmn{display:flex;align-items:center;gap:12px;justify-content:center;margin-top:16px;padding-top:14px;border-top:2px dashed var(--line);font-weight:700;font-size:17px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cmpc{border:2px solid var(--line);border-radius:18px;padding:14px}
+@media(max-width:520px){.cmp{grid-template-columns:1fr}}
+.jump{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}.jump a{flex:none;width:40px;height:40px;border-radius:12px;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;text-decoration:none}.jump a:hover{border-color:var(--ink)}.rsec{scroll-margin-top:80px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:2px solid var(--line);border-radius:16px;margin:10px 0 16px}.seg button{min-height:44px;border:0;border-radius:12px;background:none;font-weight:900;font-size:14px;color:var(--mute)}.seg button.on{background:var(--ink);color:var(--bg)}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tcol{text-align:center;font-weight:900;font-size:14px;padding:9px 0;border-radius:12px;background:var(--ink);color:var(--bg)}
+.trow{grid-column:1/-1;font-weight:900;color:var(--mute);font-size:13px;margin-top:12px;display:flex;gap:10px;align-items:center}.trow::after{content:"";flex:1;height:2px;background:var(--line)}
+.tc{border:2px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.th{padding:9px 10px;border-bottom:2px solid var(--line);background:var(--soft)}.th b{display:block;font-size:14px;line-height:1.15;font-weight:900}.th span{font-size:12px;color:var(--mute);font-weight:800;line-height:1.2;display:block;margin-top:2px}
+.tt{width:100%;border-collapse:collapse;font-size:13px}.tt td{padding:6px 8px;border-bottom:1.5px dashed var(--line);vertical-align:middle;line-height:1.25}.tt td.aux{font-weight:900;width:1%;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 9%,transparent)}.tt td.sub{color:var(--c);font-weight:800;background:none}
+.tf{padding:9px 6px 4px;font-size:14px;font-weight:900;text-align:center;line-height:1.7}
+.tex{padding:4px 9px 6px;font-size:14px;line-height:1.45;font-weight:700}.tex .mute{font-size:13px;font-weight:700}
+.tf .k,.tex .k{white-space:nowrap}.tnote{font-size:12px;font-weight:800;color:var(--mute);margin-top:4px;line-height:1.3}
+.tbtm{margin-top:auto;display:flex;align-items:center;gap:6px;padding:6px;border-top:2px solid var(--line)}.tbtm .spk{width:34px!important;height:34px!important;border-radius:10px!important}
+.more{flex:1;border:0;background:none;min-height:34px;font-weight:900;font-size:12px;text-align:right;padding:0 4px}
+@media(max-width:460px){.tgrid{gap:5px}.tt td{padding:5px 5px}.th{padding:7px}.tex{padding:4px 6px 6px}.th b{font-size:13px}.tt tr{display:block;border-bottom:1.5px dashed var(--line)}.tt td{display:block;border:0;width:auto!important;white-space:normal!important;padding:3px 7px}.tt td.aux{padding-top:5px}.tt td.sub{padding-bottom:5px}.tf{font-size:13px}}
+.brand{display:none;align-items:center;gap:10px;font-weight:900;font-size:20px;text-decoration:none;white-space:nowrap}.brand small{display:block;font-size:12px;color:var(--mute);font-weight:800}.brand .logo{display:grid}
+.tnav{display:none;gap:4px}.tnav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:2px solid transparent;border-radius:14px;background:none;font-weight:900;font-size:15px;color:var(--mute)}.tnav button.on{border-color:var(--ink);color:var(--ink)}.tnav button:hover{color:var(--ink)}
+.stats{display:flex;justify-content:space-between;align-items:center;gap:18px;flex:1}
+.pside{display:none}
+@media(min-width:900px){
+ .app{max-width:1200px;padding:0 32px 80px}
+ .app.narrow{max-width:760px}.app.mid{max-width:860px}
+ .brand,.tnav{display:flex}.stats{flex:none}
+ .top{padding:14px 0;gap:24px}
+ .nav{display:none}
+ .foot .in{max-width:760px}
+ .pl{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px;align-items:start}
+ .pside{display:block;position:sticky;top:96px;padding-top:22px}
+ .pside .card{margin:0 0 14px}
+ .tab-rules .tgrid{gap:14px}.tab-rules .tt{font-size:15px}.tab-rules .th b{font-size:17px}.tab-rules .th span{font-size:13px}.tab-rules .tf{font-size:16px}.tab-rules .tex{font-size:16px}.tab-rules .tex .mute{font-size:14px}.tab-rules .trow{font-size:15px}.tab-rules .tcol{font-size:16px;padding:12px 0}
+ .tab-rules .rsec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.tab-rules .rsec>.unit,.tab-rules .rsec>.btn{grid-column:1/-1}.tab-rules .rsec>.ovr{margin:6px 0}
+ .tab-rules .month{grid-column:1/-1}
+ .tab-rules #rq{max-width:520px}
+ .wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}
+ .tab-me .tiles{gap:16px}
+ .hero{margin-top:28px}
+}
+@media(max-width:420px){.choices.two{grid-template-columns:1fr}.word .w{font-size:28px}.foot .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="foot"></div>
+<div id="toast"></div>
+<script>
+{
+const MON=[
+ {name:'1-р сар · Суурь бэхжүүлэх',lis:[['BBC 6 Minute English','https://www.bbc.co.uk/learningenglish/english/features/6-minute-english'],['ELLLO (B1)','https://www.elllo.org']],read:[['Breaking News English (түвшин 3–4)','https://breakingnewsenglish.com'],['News in Levels (түвшин 2–3)','https://www.newsinlevels.com']]},
+ {name:'2-р сар · Ахиулах',lis:[['British Council – Listening B1/B2','https://learnenglish.britishcouncil.org/skills/listening'],['TED-Ed видео (англи субтитртэй)','https://ed.ted.com']],read:[['British Council – Reading B1/B2','https://learnenglish.britishcouncil.org/skills/reading'],['Breaking News English (түвшин 5)','https://breakingnewsenglish.com']]},
+ {name:'3-р сар · B2 түвшин',lis:[['TED Talks (англи субтитртэй)','https://www.ted.com/talks'],['BBC Learning English','https://www.bbc.co.uk/learningenglish']],read:[['BBC News – Business','https://www.bbc.com/news/business'],['British Council – Reading B2','https://learnenglish.britishcouncil.org/skills/reading']]}
+];
+const W=[
+{t:'Одоо цаг',en:'Present Simple vs Present Continuous',vt:'Ажил, оффис',
+ lesson:`<p><b>Present Simple</b> нь байнга давтагддаг үйл, зуршил, үнэн зүйлийг илэрхийлнэ. Энгийн хэлбэл “ерөнхийдөө ингэдэг” гэсэн утга.</p><p><b>Present Continuous</b> нь яг одоо болж буй, эсвэл түр зуур үргэлжилж буй үйлийг илэрхийлнэ. “Одоо ингэж байна” гэсэн утга.</p>`,
+ form:[['Present Simple','I/you/we/they <b>work</b> · he/she/it <b>works</b>','Do/Does … work? · don’t/doesn’t work','always, usually, every day, often'],['Present Continuous','am/is/are + <b>V-ing</b>','Are you working? · I’m not working','now, at the moment, currently, this week']],
+ ex:[['I work at a bank.','Би банкинд ажилладаг. (байнгын)'],['I’m working from home this week.','Энэ долоо хоногт гэрээсээ ажиллаж байна. (түр)'],['She drinks coffee every morning.','Тэр өглөө бүр кофе уудаг.'],['Look! The manager is talking to a customer.','Хар! Менежер харилцагчтай ярьж байна. (яг одоо)']],
+ note:`<b>Төлөвийн үйл үг</b> (know, like, want, need, understand, believe, own) нь Continuous хэлбэрт бараг ордоггүй.`,
+ bad:[['He work in IT.','He works in IT.','he/she/it дээр -s нэмнэ'],['I am agree.','I agree.','agree бол үйл үг, am хэрэггүй'],['I am knowing him.','I know him.','know бол төлөвийн үйл үг']],
+ quiz:[["She usually ___ the bus to work.",["take","takes","is taking","taking"],1,"usually = зуршил → Present Simple, she → -s."],["Please be quiet. The manager ___ on the phone.",["talks","talk","is talking","has talk"],2,"Яг одоо болж байгаа тул Continuous."],["I ___ what you mean.",["am understanding","understand","understands","am understand"],1,"understand бол төлөвийн үйл үг тул Continuous-аар хэрэглэхгүй."],["This month we ___ a new mobile app.",["develop","develops","are developing","developing"],2,"“This month” буюу түр хугацаанд үргэлжилж буй ажил."],["___ your sister work at Golomt?",["Do","Does","Is","Are"],1,"your sister = she → Does."],["Water ___ at 100 degrees.",["boil","is boiling","boiled","boils"],3,"Байгалийн үнэн зүйл → Present Simple."]],
+ words:[['deadline','эцсийн хугацаа','We have a tight deadline on Friday.'],['colleague','хамт ажилладаг хүн','My colleague helped me with the report.'],['schedule','хуваарь','My schedule is very busy this week.'],['attend','оролцох (хурал гэх мэт)','I attend a team meeting every Monday.'],['be responsible for','хариуцах','I’m responsible for customer data.'],['task','даалгавар, ажил','I have three tasks to finish today.'],['department','хэлтэс','She works in the finance department.'],['submit','хүлээлгэж өгөх, илгээх','Please submit the form by Friday.'],['priority','нэн тэргүүний зүйл','Customer safety is our top priority.'],['handle','зохицуулах, шийдвэрлэх','She handles customer complaints.'],['workload','ажлын ачаалал','My workload is heavy this month.'],['approve','батлах, зөвшөөрөх','The director approved the budget.'],['remotely','зайнаас','Some staff work remotely.'],['efficient','үр ашигтай','We need a more efficient process.'],['update','шинэ мэдээлэл; шинэчлэх','Can you give me an update on the project?']],
+ write:'Ердийн нэг ажлын өдрөө болон энэ сард юун дээр ажиллаж байгаагаа бич (100–120 үг).'},
+{t:'Өнгөрсөн цаг',en:'Past Simple, Past Continuous, Past Perfect',vt:'Туршлага, цаг хугацаа',
+ lesson:`<p><b>Past Simple</b>: өнгөрсөнд болоод дууссан үйл (ихэвчлэн хэзээ болсон нь тодорхой).</p><p><b>Past Continuous</b>: өнгөрсөнд үргэлжилж байсан үйл. Ихэвчлэн өөр үйлээр тасалддаг.</p><p><b>Past Perfect</b>: өнгөрсний нэг үйлээс <u>бүр өмнө</u> болсон үйл.</p>`,
+ form:[['Past Simple','V-ed / дүрмийн бус хэлбэр (go→went)','Did you go? · I didn’t go','yesterday, last week, in 2020, ago'],['Past Continuous','was/were + <b>V-ing</b>','Were you working?','while, when, at 8 p.m. yesterday'],['Past Perfect','had + <b>V3</b>','Had you finished?','already, before, by the time']],
+ ex:[['I visited the branch yesterday.','Өчигдөр би салбар дээр очсон.'],['I was writing an email when my boss called.','Дарга утасдахад би имэйл бичиж байсан.'],['When I arrived, the meeting had already started.','Намайг очиход хурал аль хэдийн эхэлчихсэн байсан.'],['She didn’t come because she was ill.','Тэр өвдсөн учраас ирээгүй.']],
+ note:`<b>did</b>/<b>didn’t</b>-ийн дараа үйл үг үндсэн хэлбэрээрээ орно: didn’t <b>go</b>, did you <b>see</b>?`,
+ bad:[['I didn’t went.','I didn’t go.','did-ийн дараа үндсэн хэлбэр'],['When I arrived, the meeting started.','… the meeting had started.','Хурал түрүүлж эхэлсэн бол Past Perfect']],
+ quiz:[["I ___ my manager yesterday.",["see","saw","have seen","was see"],1,"yesterday → Past Simple, see → saw."],["While I ___ to work, it started to snow.",["walked","walk","had walked","was walking"],3,"Үргэлжилж байсан үйл цасаар тасалдсан."],["When we got to the airport, the plane ___.",["already left","had already left","has already left","was already leave"],1,"Онгоц бидний очихоос өмнө нисчихсэн → Past Perfect."],["She ___ come to the meeting because she was ill.",["didn’t","doesn’t","wasn’t","hadn’t"],0,"Өнгөрсөн цагийн үгүйсгэл: didn’t + V."],["What ___ you doing at 8 p.m. last night?",["did","was","were","had"],2,"you → were + V-ing."],["I ___ him before, so I didn’t recognise him.",["never met","have never met","had never met","was never meeting"],2,"Тэр мөчөөс өмнө хэзээ ч уулзаж байгаагүй → Past Perfect."]],
+ words:[['eventually','эцэст нь','Eventually, we found a solution.'],['recently','саяхан','I recently changed my job.'],['previously','өмнө нь','I previously worked as a manager.'],['experience','туршлага','I have 7 years of experience.'],['achieve','хүрэх, амжилтад хүрэх','We achieved our sales target.'],['manage to','чадаж амжуулах','I managed to finish on time.'],['realise','ойлгох, ухаарах','I realised I had made a mistake.'],['suddenly','гэнэт','Suddenly, the system stopped working.'],['afterwards','дараа нь','We had a meeting and afterwards went for lunch.'],['memorable','мартагдашгүй','It was a memorable trip.'],['challenge','сорилт, бэрхшээл','The first year was a real challenge.'],['succeed','амжилт олох','She succeeded in getting the job.'],['fail','бүтэлгүйтэх','The first plan failed.'],['decade','арван жил','Prices have doubled in a decade.'],['occur','тохиолдох, болох','The error occurred last night.']],
+ write:'Ажил дээрээ тулгарсан нэг хүнд нөхцөл байдлыг хэрхэн шийдсэнээ бич (120–150 үг).'},
+{t:'Одоо төгссөн цаг',en:'Present Perfect vs Past Simple',vt:'Банк, санхүү',
+ lesson:`<p><b>Present Perfect</b> (have/has + V3): өнгөрсөнд эхэлсэн боловч одоотой холбоотой үйл. <u>Хэзээ болсныг нь хэлэхгүй</u>.</p><p><b>Past Simple</b>: хэзээ болсон нь тодорхой үед хэрэглэнэ (yesterday, in 2020).</p><p><b>for</b> = хугацааны урт (for 3 years), <b>since</b> = эхэлсэн цэг (since 2021).</p>`,
+ form:[['Present Perfect','have/has + <b>V3</b>','Have you sent it? · I haven’t sent it','already, yet, just, ever, never, for, since'],['Present Perfect Continuous','have/has been + <b>V-ing</b>','How long have you been waiting?','for an hour, since morning, all day'],['Past Simple','V-ed / дүрмийн бус','Did you send it?','yesterday, last year, in 2020']],
+ ex:[['I have worked here for three years.','Би энд гурван жил ажиллаж байна. (одоо ч ажилладаг)'],['I’ve already sent the email.','Би имэйлийг аль хэдийн илгээчихсэн.'],['I sent the email yesterday.','Би имэйлийг өчигдөр илгээсэн. (цаг тодорхой)'],['I’ve been waiting for an hour.','Би нэг цаг хүлээж байна.']],
+ note:`Монгол хэлэнд “ажиллаж байна” гэдэг ч англиар <b>since/for</b> байвал Present Perfect хэрэглэнэ.`,
+ bad:[['I have seen him yesterday.','I saw him yesterday.','yesterday бол тодорхой цаг'],['I work here since 2020.','I have worked here since 2020.','since → Present Perfect']],
+ quiz:[["I ___ at Golomt since 2021.",["work","worked","have worked","am working"],2,"since → Present Perfect."],["We ___ the contract last Monday.",["have signed","signed","sign","had sign"],1,"last Monday бол тодорхой цаг → Past Simple."],["Have you finished the report ___?",["already","since","ever","yet"],3,"Асуулт, үгүйсгэлийн төгсгөлд yet."],["She has lived in Ulaanbaatar ___ ten years.",["since","for","during","from"],1,"ten years бол хугацааны урт → for."],["___ ever worked abroad?",["Did you","Do you","Have you","Were you"],2,"ever → Present Perfect."],["I’m tired. I ___ all day.",["have been working","worked","work","had worked"],0,"Одоо хүртэл үргэлжилсэн, үр дагавар нь одоо → Perfect Continuous."]],
+ words:[['account','данс','I opened a savings account.'],['balance','үлдэгдэл','Please check your account balance.'],['transfer','шилжүүлэг; шилжүүлэх','I transferred money to my sister.'],['loan','зээл','He applied for a car loan.'],['interest rate','хүүгийн хэмжээ','The interest rate is 1.5% a month.'],['deposit','хадгаламж; мөнгө хийх','I deposited cash at the branch.'],['withdraw','(мөнгө) авах','You can withdraw cash at any ATM.'],['transaction','гүйлгээ','The transaction failed.'],['fee','шимтгэл','There is no fee for online transfers.'],['branch','салбар','Our nearest branch is on Peace Avenue.'],['customer','харилцагч','We serve over a million customers.'],['invest','хөрөнгө оруулах','She invested in bonds.'],['savings','хуримтлал','He keeps his savings in dollars.'],['statement','дансны хуулга','Can I get a bank statement?'],['repay','эргүүлэн төлөх','You must repay the loan in 24 months.']],
+ write:'Зээлийн хүсэлт нь хойшилсон харилцагчид шалтгааныг тайлбарласан имэйл бич (120–150 үг).'},
+{t:'Ирээдүй цаг',en:'Future forms: will, going to, Present Continuous, Future Perfect',vt:'Төлөвлөгөө, төсөл',
+ lesson:`<p><b>will</b>: тэр даруйд гаргасан шийдвэр, амлалт, таамаг.</p><p><b>be going to</b>: урьдчилан шийдсэн төлөвлөгөө, нотолгоотой таамаг.</p><p><b>Present Continuous</b>: товлосон уулзалт. <b>Present Simple</b>: хуваарь (галт тэрэг, хурал).</p><p><b>Future Continuous</b> (will be + V-ing) нь тодорхой цагт үргэлжилж байх үйл, <b>Future Perfect</b> (will have + V3) нь тухайн цаг гэхэд дууссан байх үйлийг илэрхийлнэ.</p>`,
+ form:[['will','will + V','Will you…? · won’t','I think, probably, maybe'],['going to','am/is/are going to + V','Are you going to…?','plans, intentions'],['Future Perfect','will have + V3','Will you have finished?','by June, by the time']],
+ ex:[['OK, I’ll call you back.','За, би эргээд залгая. (тэр даруйн шийдвэр)'],['I’m going to take an IELTS course.','Би IELTS-ийн сургалтад суухаар шийдсэн.'],['I’m meeting the director at 3.','Би 3 цагт захиралтай уулзана. (товлосон)'],['By June I will have finished the course.','Зургадугаар сар гэхэд би сургалтаа дуусгачихсан байна.']],
+ note:`<b>If, when</b>-ийн дараа <b>will</b> бичихгүй: When I <b>finish</b>, I’ll call you.`,
+ bad:[['I will meeting him.','I will meet him.','will-ийн дараа үндсэн хэлбэр'],['When I will finish, I’ll call.','When I finish, I’ll call.','when-ий дараа одоо цаг']],
+ quiz:[["“The phone is ringing.” — “OK, I ___ it.”",["’ll answer","’m going to answer","answer","am answering"],0,"Тэр даруй гаргасан шийдвэр → will."],["I’ve decided. I ___ buy a new laptop next month.",["will","am going to","would","shall to"],1,"Урьдчилан шийдсэн → going to."],["I ___ the director at 3 p.m. tomorrow. It’s in my calendar.",["meet","will meet","am meeting","met"],2,"Товлосон уулзалт → Present Continuous."],["By the end of March, I ___ this course.",["finish","will finish","am finishing","will have finished"],3,"By … гэхэд дууссан байх → Future Perfect."],["This time tomorrow, I ___ on the beach.",["will lie","will be lying","lie","have lain"],1,"Тодорхой цагт үргэлжилж байх → Future Continuous."],["The meeting ___ at 9:00 according to the schedule.",["starts","will starting","is start","starting"],0,"Хуваарь → Present Simple."]],
+ words:[['goal','зорилго','My goal is to reach B2.'],['launch','нээх, нэвтрүүлэх','We will launch the app in May.'],['progress','ахиц','We are making good progress.'],['estimate','тооцоолох; урьдчилсан тооцоо','We estimate it will take two weeks.'],['budget','төсөв','The project is over budget.'],['stakeholder','оролцогч тал','We need approval from all stakeholders.'],['milestone','чухал үе шат','Testing is the next milestone.'],['delay','саатал; хойшлох','There was a two-day delay.'],['requirement','шаардлага','The client sent new requirements.'],['implement','хэрэгжүүлэх','We will implement the new system next year.'],['feedback','санал, үнэлгээ','Thanks for your feedback.'],['postpone','хойшлуулах','The meeting was postponed.'],['on track','төлөвлөгөөний дагуу','The project is on track.'],['resource','нөөц','We don’t have enough resources.'],['outcome','үр дүн','What was the outcome of the meeting?']],
+ write:'Ирэх нэг жилийн зорилгоо болон түүндээ хэрхэн хүрэх гэж байгаагаа бич (150 үг).'},
+{t:'Нөхцөл 0, 1, 2',en:'Conditionals: zero, first, second',vt:'Шийдвэр, асуудал',
+ lesson:`<p><b>Zero</b>: үргэлж үнэн байдаг зүйл.</p><p><b>First</b>: бодитоор болж магадгүй нөхцөл. If-ийн ард <u>will бичихгүй</u>.</p><p><b>Second</b>: одоо бодит биш, төсөөллийн нөхцөл. “If I were you” нь зөвлөгөө өгөх хамгийн түгээмэл хэллэг.</p><p><b>unless</b> = if not.</p>`,
+ form:[['Zero','If + Present, Present','If you heat ice, it melts.','үнэн зүйл'],['First','If + Present, will + V','If it rains, I’ll stay home.','бодит боломж'],['Second','If + Past, would + V','If I had time, I would study more.','төсөөлөл']],
+ ex:[['If you pay late, you pay a fee.','Хоцорч төлбөл шимтгэл төлнө.'],['If you send it today, we’ll process it tomorrow.','Өнөөдөр илгээвэл маргааш шийднэ.'],['If I were you, I’d apply for that job.','Би чиний оронд байсан бол тэр ажилд өргөдөл өгөх байсан.'],['We won’t finish unless we work harder.','Илүү шаргуу ажиллахгүй бол дуусгахгүй.']],
+ note:`Second conditional-д бүх биед <b>were</b> хэрэглэвэл илүү зөв: If I <b>were</b>, if she <b>were</b>.`,
+ bad:[['If it will rain, I’ll stay.','If it rains, I’ll stay.','If-ийн ард will бичихгүй'],['If I would have money…','If I had money…','If-ийн ард would бичихгүй']],
+ quiz:[["If you ___ the form today, we will process it tomorrow.",["send","will send","sent","would send"],0,"First conditional: If + Present."],["If I ___ rich, I would travel the world.",["am","would be","were","have been"],2,"Second conditional: If + Past (were)."],["If I were you, I ___ that job offer.",["accept","will accept","accepted","would accept"],3,"Зөвлөгөө → would + V."],["We won’t finish on time ___ we work harder.",["if","unless","when","because"],1,"unless = if not."],["If you mix red and blue, you ___ purple.",["get","will got","would get","got"],0,"Үргэлж үнэн → Zero."],["What ___ you do if you lost your job?",["will","do","would","did"],2,"lost (past) → Second → would."]],
+ words:[['solution','шийдэл','We need a quick solution.'],['issue','асуудал','There is an issue with the system.'],['consider','авч үзэх, бодох','We are considering two options.'],['option','сонголт, хувилбар','What are our options?'],['risk','эрсдэл','The risk is too high.'],['benefit','ашиг, давуу тал','The main benefit is speed.'],['drawback','сул тал','The only drawback is the price.'],['afford','(мөнгө, цаг) хүрэлцэх','We can’t afford a new system.'],['avoid','зайлсхийх','Avoid using public Wi-Fi for banking.'],['recommend','санал болгох, зөвлөх','I recommend the second option.'],['likely','магадлалтай','It is likely to rain.'],['consequence','үр дагавар','Think about the consequences.'],['impact','нөлөө','The change had a big impact.'],['alternative','өөр хувилбар','Is there an alternative?'],['decide on','сонгож шийдэх','We decided on the cheaper plan.']],
+ write:'Хэрэв та нэг долоо хоног банкныхаа гүйцэтгэх захирал болбол юуг өөрчлөх вэ? (150 үг)'},
+{t:'Нөхцөл 3, wish',en:'Third & mixed conditionals, wish / if only',vt:'Мэдрэмж, санал бодол',
+ lesson:`<p><b>Third</b>: өнгөрсөнд болоогүй зүйлийг төсөөлөх, харамсах.</p><p><b>Mixed</b>: өнгөрсөн нөхцөл ба одоогийн үр дүн.</p><p><b>wish</b>: wish + Past бол одоогийн хүсэл, wish + Past Perfect бол өнгөрсний харамсал, wish + would бол бусдын зан үйлд дургүйцэх.</p>`,
+ form:[['Third','If + had V3, would have V3','If I had studied, I would have passed.','өнгөрсний харамсал'],['Mixed','If + had V3, would + V','If I had saved, I would have a car now.','өнгөрсөн → одоо'],['wish','wish + Past / had V3 / would','I wish I had started earlier.','хүсэл, харамсал']],
+ ex:[['If I had heard the alarm, I wouldn’t have been late.','Сэрүүлгийг сонссон бол хоцрохгүй байсан.'],['I wish I spoke English fluently.','Англиар чөлөөтэй ярьдаг ч болоосой.'],['I wish I had started earlier.','Эртхэн эхэлсэн ч болоосой.'],['I wish he would stop interrupting.','Тэр яриа таслахаа болиосой.']],
+ note:`Third conditional-ийг ярианд богиносгоно: I <b>would’ve</b> come (would have).`,
+ bad:[['If I would have known…','If I had known…','If-ийн ард would бичихгүй'],['I wish I have more time.','I wish I had more time.','wish + Past']],
+ quiz:[["If I ___ the alarm, I wouldn’t have been late.",["heard","had heard","would hear","have heard"],1,"Third: If + had V3."],["If she had asked me, I ___ her.",["would help","helped","would have helped","had helped"],2,"Third: would have V3."],["I wish I ___ more free time now.",["have","had","would have","had had"],1,"Одоогийн хүсэл → wish + Past."],["I wish I ___ English at school. Now it’s hard.",["studied","study","would study","had studied"],3,"Өнгөрсний харамсал → had V3."],["If I had saved money last year, I ___ a car now.",["would have","would have had","had","will have"],0,"Mixed: одоогийн үр дүн → would + V."],["I wish my colleague ___ so loudly on the phone.",["doesn’t talk","wouldn’t talk","didn’t talked","hadn’t talk"],1,"Бусдын зан үйлд дургүйцэх → wish + would."]],
+ words:[['disappointed','урам хугарсан','I was disappointed with the result.'],['frustrated','бухимдсан','Customers get frustrated when they wait.'],['relieved','санаа амарсан','I was relieved when it worked.'],['confident','өөртөө итгэлтэй','I feel more confident now.'],['anxious','түгшсэн, санаа зовсон','She was anxious before the interview.'],['grateful','талархсан','I’m grateful for your help.'],['regret','харамсах','I regret not studying harder.'],['satisfied','сэтгэл хангалуун','Are you satisfied with our service?'],['impressed','их таалагдсан, гайхсан','I was impressed by her presentation.'],['overwhelmed','дийлдэхгүй болсон','I felt overwhelmed by the work.'],['in my opinion','миний бодлоор','In my opinion, it’s too expensive.'],['to be honest','үнэнийг хэлэхэд','To be honest, I don’t like it.'],['it seems to me','надад санагдаж байна','It seems to me that we need more time.'],['I doubt that','…гэдэгт эргэлзэж байна','I doubt that it will work.'],['strongly believe','хатуу итгэдэг','I strongly believe in teamwork.']],
+ write:'Харамсдаг нэг шийдвэрээ, өөрөөр шийдсэн бол юу болох байсныг бич (150 үг).'},
+{t:'Идэвхгүй хэв',en:'Passive voice + have something done',vt:'Процесс, технологи',
+ lesson:`<p>Үйлийг <u>хэн</u> хийснээс илүү <u>юу</u> болсон нь чухал үед <b>Passive</b> хэрэглэнэ: <b>be + V3</b>. Хийсэн хүнийг нь хэлэх бол <b>by</b> нэмнэ.</p><p><b>have something done</b> нь өөрөө биш, бусдаар хийлгэхийг хэлнэ.</p>`,
+ form:[['Present Simple','is/are + V3','is made','Present Continuous: is being made'],['Past Simple','was/were + V3','was made','Present Perfect: has been made'],['Future / Modal','will be / can be + V3','will be made','can be made']],
+ ex:[['The report was written by Anna.','Тайланг Анна бичсэн.'],['Loans are approved within 3 days.','Зээл 3 хоногт батлагддаг.'],['The new system will be launched in May.','Шинэ систем 5-р сард нэвтэрнэ.'],['I had my laptop repaired.','Би зөөврийн компьютераа засуулсан.']],
+ note:`Бизнес, албан бичигт passive маш түгээмэл. Өгүүлбэрийг албан ба төвийг сахисан болгодог.`,
+ bad:[['The form was send.','The form was sent.','be + V3'],['It is make in China.','It is made in China.','V3 хэлбэр']],
+ quiz:[["This app ___ by millions of people every day.",["uses","is used","used","is using"],1,"Апп өөрөө ашигладаггүй, ашиглагддаг → passive."],["The new branch ___ by the mayor last year.",["opened","has opened","was opened","is opening"],2,"by + last year → Past passive."],["Your card ___ right now. Please wait.",["is printing","has printed","prints","is being printed"],3,"Яг одоо → is being + V3."],["All the documents ___ checked.",["have already been","have already","are already being","has already been"],0,"documents (олон) → have been + V3."],["The results ___ next week.",["will announce","will be announced","are announcing","announce"],1,"Ирээдүйн passive → will be + V3."],["I ___ my hair cut yesterday.",["did","made","had","was"],2,"Бусдаар хийлгэх → have something done."]],
+ words:[['process','үйл явц, процесс','The process takes three days.'],['feature','боломж, функц','The app has a new feature.'],['install','суулгах','Install the latest version.'],['data','өгөгдөл','Customer data is protected.'],['security','аюулгүй байдал','Security is our priority.'],['access','хандах; хандалт','Only managers have access.'],['improve','сайжруулах','We improved the design.'],['automate','автоматжуулах','We automated the report.'],['user-friendly','хэрэглэхэд хялбар','The new app is very user-friendly.'],['reliable','найдвартай','We need a reliable system.'],['device','төхөөрөмж','Log in from any device.'],['verify','баталгаажуулах','Please verify your identity.'],['store','хадгалах','Data is stored in the cloud.'],['develop','хөгжүүлэх','The team developed a new tool.'],['upgrade','сайжруулах, шинэчлэх','We upgraded the servers.']],
+ write:'Ажлын байрныхаа нэг процессыг passive ашиглан тайлбарла, жишээ нь зээлийн хүсэлт хэрхэн шийдэгддэг (150 үг).'},
+{t:'Модаль үйл үг',en:'Modals: obligation, advice, deduction',vt:'Дүрэм, журам',
+ lesson:`<p><b>must / have to</b> = заавал. <b>mustn’t</b> = хориглоно. <b>don’t have to</b> = шаардлагагүй. Эдгээрийг андуурч болохгүй.</p><p><b>should</b> = зөвлөгөө. <b>should have + V3</b> = хийх ёстой байсан ч хийгээгүй.</p><p><b>Таамаглал</b>: must be (тийм гэдэгт итгэлтэй), might/could be (магадгүй), can’t be (тийм биш гэдэгт итгэлтэй). Өнгөрсөнд: must have been, can’t have been.</p>`,
+ form:[['Үүрэг','must, have to / mustn’t / don’t have to','You mustn’t share your PIN.','дүрэм'],['Зөвлөгөө','should (have + V3)','You should have told me.','зөвлөгөө, шүүмж'],['Таамаглал','must / might / can’t (have + V3)','He must have left.','логик дүгнэлт']],
+ ex:[['You don’t have to wear a tie.','Зангиа зүүх шаардлагагүй.'],['You mustn’t share your password.','Нууц үгээ хуваалцаж болохгүй.'],['He isn’t answering. He must be in a meeting.','Утсаа авахгүй байна. Хуралд орсон байх нь гарцаагүй.'],['I should have checked the numbers.','Тоонуудаа шалгах ёстой байсан юм.']],
+ note:`Ялгааг санаарай: <b>mustn’t</b> = хийж болохгүй, <b>don’t have to</b> = хийхгүй байж болно.`,
+ bad:[['You must to go.','You must go.','must-ийн ард to бичихгүй'],['He can’t has left.','He can’t have left.','modal + have + V3']],
+ quiz:[["You ___ wear a uniform. It’s optional.",["mustn’t","don’t have to","can’t","shouldn’t"],1,"Сонголттой → шаардлагагүй."],["You ___ share your PIN with anyone. It’s forbidden.",["mustn’t","don’t have to","needn’t","might not"],0,"Хориглоно → mustn’t."],["He’s not answering. He ___ be in a meeting.",["must","can’t","mustn’t","should to"],0,"Логик дүгнэлт → must."],["That ___ be Bat. He’s on holiday in Japan.",["must","should","has to","can’t"],3,"Боломжгүй гэдэгт итгэлтэй → can’t."],["I failed the test. I ___ more.",["should study","should have studied","must study","had to studied"],1,"Өнгөрсний харамсал → should have V3."],["The road is wet. It ___ rained last night.",["can’t have","should","must have","might"],2,"Өнгөрсний тухай итгэлтэй дүгнэлт → must have V3."]],
+ words:[['regulation','журам, зохицуулалт','Banks must follow strict regulations.'],['policy','бодлого, дүрэм','Our refund policy is clear.'],['comply with','дагаж мөрдөх','We comply with all laws.'],['mandatory','заавал','Training is mandatory.'],['optional','сонголттой','This course is optional.'],['permit','зөвшөөрөх; зөвшөөрөл','Smoking is not permitted.'],['prohibit','хориглох','Phones are prohibited in the exam.'],['obligation','үүрэг','We have an obligation to protect data.'],['penalty','торгууль','There is a penalty for late payment.'],['guideline','удирдамж','Follow the brand guidelines.'],['confidential','нууц','This information is confidential.'],['procedure','журам, дараалал','What is the procedure for refunds?'],['standard','стандарт','It meets international standards.'],['violate','зөрчих','He violated the policy.'],['ensure','баталгаажуулах, хангах','Please ensure all fields are filled.']],
+ write:'Хэлтэст тань шинээр орж ирсэн ажилтанд зориулж дүрэм, зөвлөгөө бич (150 үг).'},
+{t:'Шууд бус яриа',en:'Reported speech',vt:'Хурал, харилцаа',
+ lesson:`<p>Хэн нэгний хэлснийг дамжуулахдаа цагийг <b>нэг алхам ухраана</b>: present → past, will → would, can → could, past/present perfect → past perfect.</p><p><b>Асуулт</b>: энгийн өгүүлбэрийн дараалал руу шилжүүлнэ (do/did хэрэглэхгүй). Тийм/үгүй асуултад <b>if/whether</b> хэрэглэнэ.</p><p><b>Тушаал</b>: told me to… / asked me not to…</p>`,
+ form:[['Хэлсэн','“I am tired.” → She said she was tired.','will → would','today → that day'],['Асуулт','“Where do you work?” → He asked where I worked.','yes/no → if/whether','tomorrow → the next day'],['Тушаал','“Don’t be late.” → She told us not to be late.','tell sb to','yesterday → the day before']],
+ ex:[['He said he was busy.','Тэр завгүй байна гэж хэлсэн.'],['She asked if I had finished the report.','Тэр намайг тайлангаа дуусгасан эсэхийг асуусан.'],['The manager told us not to be late.','Менежер биднийг битгий хоцроорой гэсэн.'],['He promised he would send it the next day.','Тэр маргааш нь илгээнэ гэж амласан.']],
+ note:`Бусад хэллэг: suggest, explain, admit, deny, remind, promise. Эдгээрийг ашиглавал <b>said</b>-ийг дахин дахин хэрэглэхгүй.`,
+ bad:[['He asked where do I work.','He asked where I worked.','асуултын дараалал хэрэглэхгүй'],['She said me that…','She told me that… / She said that…','tell + хүн, say + that']],
+ quiz:[["“I am busy,” he said. → He said he ___ busy.",["is","was","has been","will be"],1,"am → was."],["“We will call you.” → They said they ___ call me.",["will","can","would","shall"],2,"will → would."],["She asked me where ___.",["do I live","I lived","did I live","I live"],1,"Энгийн дараалал, цаг ухарна."],["He asked me ___ I had finished the report.",["that","if","what","do"],1,"Тийм/үгүй асуулт → if."],["The manager told us ___ late again.",["not be","to not being","not to be","don’t be"],2,"tell + sb + not to + V."],["“I’ll send it tomorrow.” → She promised she would send it ___.",["tomorrow","the next day","yesterday","the day before"],1,"tomorrow → the next day."]],
+ words:[['agenda','хэлэлцэх асуудлын жагсаалт','What’s on the agenda today?'],['minutes','хурлын тэмдэглэл','Who is taking the minutes?'],['clarify','тодруулах','Could you clarify that point?'],['confirm','батлах','Please confirm the date.'],['propose','санал болгох','I propose a new approach.'],['agree on','тохиролцох','We agreed on the price.'],['raise an issue','асуудал хөндөх','She raised an issue about security.'],['mention','дурдах','He mentioned the budget.'],['summarise','дүгнэх, товчлох','Let me summarise the main points.'],['follow up','дараагийн алхмыг хийх','I’ll follow up with an email.'],['on the same page','нэг ойлголттой','Let’s make sure we’re on the same page.'],['brief','товч танилцуулах','I’ll brief the team tomorrow.'],['interrupt','яриа таслах','Sorry to interrupt.'],['persuade','ятгах','She persuaded the board.'],['negotiate','хэлэлцээр хийх','We negotiated a better rate.']],
+ write:'Өнгөрсөн хурлынхаа товч тэмдэглэлийг шууд бус яриагаар бич (150 үг).'},
+{t:'Холбоот өгүүлбэр',en:'Relative clauses + participle clauses',vt:'Хүн, бүтээгдэхүүн тодорхойлох',
+ lesson:`<p><b>who</b> (хүн), <b>which</b> (юм), <b>that</b> (хүн, юм хоёуланд нь, зөвхөн таслалгүй өгүүлбэрт), <b>whose</b> (хэний), <b>where</b> (газар), <b>when</b> (цаг).</p><p><b>Defining</b> өгүүлбэр нь заавал хэрэгтэй мэдээлэл бөгөөд таслал авахгүй. <b>Non-defining</b> нь нэмэлт мэдээлэл бөгөөд таслалтай, that хэрэглэхгүй.</p><p><b>Participle</b> ашиглавал товчхон болно: the man <b>standing</b> there (= who is standing), the report <b>written</b> by Anna (= which was written).</p>`,
+ form:[['Defining','The employee who helped me…','that хэрэглэж болно','таслалгүй'],['Non-defining','My manager, who has worked here for 10 years, …','that хэрэглэхгүй','таслалтай'],['Participle','the documents lying on the desk','-ing = идэвхтэй','V3 = идэвхгүй']],
+ ex:[['The employee who helped me was very kind.','Надад тусалсан ажилтан их эелдэг байсан.'],['This is the branch where I opened my first account.','Энэ бол миний анхны дансаа нээсэн салбар.'],['My colleague, whose car was stolen, came by taxi.','Машинаа хулгайд алдсан хамт ажиллагч маань таксигаар ирсэн.'],['The system installed last year is already outdated.','Өнгөрсөн жил суулгасан систем аль хэдийн хуучирчээ.']],
+ note:`Тухайн үг өгүүлбэрийн тусагдахуун бол who/that-ийг хасаж болно: The book <b>(that)</b> I read was great.`,
+ bad:[['The man which called…','The man who called…','хүнд who'],['Ulaanbaatar, that is the capital…','Ulaanbaatar, which is…','таслалтай үед that хэрэглэхгүй']],
+ quiz:[["The woman ___ called you is my manager.",["which","who","whose","where"],1,"Хүн → who."],["This is the branch ___ I opened my first account.",["which","who","when","where"],3,"Газар → where."],["My colleague, ___ car was stolen, came by taxi.",["who","which","whose","that"],2,"Эзэмшил → whose."],["Ulaanbaatar, ___ is the capital of Mongolia, is very cold in winter.",["that","which","who","where"],1,"Таслалтай үед → which."],["The documents ___ on the desk are confidential.",["lie","are lying","lied","lying"],3,"= which are lying → lying."],["The system ___ last year is already outdated.",["installing","installed","which installed","was installed"],1,"= which was installed → installed."]],
+ words:[['experienced','туршлагатай','We need an experienced manager.'],['skilled','чадварлаг','She is a skilled designer.'],['flexible','уян хатан','We offer flexible hours.'],['responsible','хариуцлагатай','He is very responsible.'],['innovative','шинэлэг','It’s an innovative product.'],['convenient','тохиромжтой','Mobile banking is very convenient.'],['affordable','боломжийн үнэтэй','The prices are affordable.'],['outdated','хуучирсан','The website looks outdated.'],['attractive','сонирхол татахуйц','The offer is very attractive.'],['demanding','их шаардлага тавьдаг','It’s a demanding job.'],['trustworthy','итгэж болох','We are a trustworthy partner.'],['straightforward','энгийн, ойлгомжтой','The process is straightforward.'],['competitive','өрсөлдөхүйц','We offer competitive rates.'],['valuable','үнэ цэнэтэй','Thanks for your valuable feedback.'],['reputation','нэр хүнд','The bank has a good reputation.']],
+ write:'Өөрийн ашигладаг нэг бүтээгдэхүүн, үйлчилгээг холбоот өгүүлбэр ашиглан тайлбарлаад санал болго (150 үг).'},
+{t:'-ing ба to + V, phrasal verbs',en:'Gerunds vs infinitives + phrasal verbs',vt:'Ажлын phrasal verbs',
+ lesson:`<p>Зарим үйл үгийн дараа <b>-ing</b> орно: enjoy, avoid, finish, mind, suggest, consider, keep, practise.</p><p>Заримынх нь дараа <b>to + V</b> орно: want, decide, plan, hope, agree, refuse, manage, afford, promise.</p><p>Угтвар үгийн дараа үргэлж <b>-ing</b> орно: interested in <b>learning</b>, look forward to <b>meeting</b>.</p><p>Утга нь өөрчлөгддөг үгс: <b>stop doing</b> (болих) vs <b>stop to do</b> (хийхээр зогсох), <b>remember to do</b> (хийхээ санах) vs <b>remember doing</b> (хийснээ санах).</p>`,
+ form:[['+ -ing','enjoy, avoid, finish, suggest, consider','I enjoy reading.','угтвар үгийн дараа'],['+ to V','want, decide, plan, hope, manage','I decided to apply.','зорилго'],['Phrasal verb','verb + particle','carry out, set up, deal with','утга нь шинэ']],
+ ex:[['I enjoy working with customers.','Харилцагчидтай ажиллах дуртай.'],['We decided to cancel the meeting.','Бид хурлыг цуцлахаар шийдсэн.'],['I’m looking forward to meeting you.','Тантай уулзахыг тэсэн ядан хүлээж байна.'],['We need to come up with a solution.','Бид шийдэл гаргах хэрэгтэй.']],
+ note:`<b>look forward to</b> дахь to бол угтвар үг тул ард нь -ing орно: look forward to <b>hearing</b> from you.`,
+ bad:[['I look forward to hear from you.','I look forward to hearing from you.','to нь угтвар үг'],['I suggest to go.','I suggest going.','suggest + -ing']],
+ quiz:[["I enjoy ___ with customers.",["work","to work","working","worked"],2,"enjoy + -ing."],["We decided ___ the meeting.",["cancel","to cancel","cancelling","cancelled"],1,"decide + to V."],["I’m looking forward to ___ you.",["meet","met","be meet","meeting"],3,"to нь угтвар үг тул -ing."],["Please remember ___ the door when you leave.",["locking","to lock","lock","locked"],1,"Хийхээ санах → to V."],["We need to ___ a solution before Friday.",["come up with","put off","run out of","take over"],0,"come up with = санаа, шийдэл гаргах."],["Our team will ___ the problem next week.",["look after","look into","look up to","look forward"],1,"look into = судлах."]],
+ words:[['carry out','гүйцэтгэх, хийх','We carried out a survey.'],['set up','байгуулах, тохируулах','She set up a new company.'],['find out','олж мэдэх','I found out the truth.'],['deal with','шийдвэрлэх, харьцах','I’ll deal with the complaint.'],['look into','судлах, шалгах','We will look into it.'],['come up with','(санаа) гаргах','He came up with a great idea.'],['run out of','дуусах','We ran out of time.'],['put off','хойшлуулах','Don’t put off the decision.'],['take over','хариуцаж авах','She took over the project.'],['point out','онцлох, анхааруулах','He pointed out a mistake.'],['figure out','ойлгож олох','I can’t figure out the problem.'],['go through','нягталж үзэх','Let’s go through the report.'],['catch up','гүйцэх, мэдээлэл солилцох','Let’s catch up after lunch.'],['sort out','цэгцлэх, шийдэх','I’ll sort it out today.'],['turn down','татгалзах','They turned down our offer.']],
+ write:'Даргадаа шинэ санаа санал болгосон имэйл бич. 5 phrasal verb ашигла (150 үг).'},
+{t:'Холбоос үгс',en:'Linking words & B2 writing',vt:'Санал бодлоо нотлох',
+ lesson:`<p>B2 түвшний гол ялгаа бол бодлоо <b>логик, холбоостой</b> илэрхийлэх чадвар.</p><p><b>Эсрэгцүүлэх</b>: however, although, even though, despite / in spite of, whereas. <b>Нэмэх</b>: moreover, furthermore, in addition. <b>Шалтгаан, үр дүн</b>: because of, due to, as a result, therefore. <b>Бүтэц</b>: firstly, on the other hand, in conclusion.</p>`,
+ form:[['although','+ бүтэн өгүүлбэр','Although it was raining, we went out.','эсрэгцүүлэх'],['despite','+ нэр үг / -ing','Despite the rain, we went out.','эсрэгцүүлэх'],['however','Өгүүлбэрийн эхэнд, таслалтай','It’s cheap. However, it’s slow.','эсрэгцүүлэх']],
+ ex:[['Although it was expensive, I bought it.','Үнэтэй байсан ч би авсан.'],['Despite the delay, we finished on time.','Саатсан ч бид цагтаа дуусгасан.'],['The project was delayed. As a result, we lost the client.','Төсөл хойшилсон. Үүний улмаас бид харилцагчаа алдсан.'],['I like tea, whereas my wife prefers coffee.','Би цайнд дуртай, харин эхнэр маань кофе илүүд үздэг.']],
+ note:`Opinion essay-ийн бүтэц: <b>Танилцуулга</b> (байр сууриа илэрхийлэх) → <b>2 аргумент</b> (жишээтэй) → <b>эсрэг талын санаа</b> → <b>дүгнэлт</b>.`,
+ bad:[['Despite it was raining…','Although it was raining… / Despite the rain…','despite + нэр үг'],['Although…, but…','Although…, …','although ба but-ийг хамт хэрэглэхгүй']],
+ quiz:[["___ the rain, we went for a walk.",["Although","Despite","However","Even though"],1,"Нэр үг (the rain) → Despite."],["___ it was expensive, I bought it.",["Despite","In spite of","Although","However"],2,"Бүтэн өгүүлбэр → Although."],["The project was delayed. ___, we lost the client.",["Although","As a result","Despite","Whereas"],1,"Үр дүн → As a result."],["I like tea, ___ my wife prefers coffee.",["whereas","despite","therefore","moreover"],0,"Хоёр зүйлийг харьцуулах → whereas."],["The app is fast. ___, it is very secure.",["However","Although","Moreover","Whereas"],2,"Нэмэлт давуу тал → Moreover."],["The flight was cancelled ___ bad weather.",["because","although","therefore","due to"],3,"Нэр үгийн өмнө → due to."]],
+ words:[['advantage','давуу тал','The main advantage is cost.'],['disadvantage','сул тал','One disadvantage is the noise.'],['argue','нотлох, маргах','Some people argue that…'],['evidence','нотолгоо','There is no evidence for this.'],['claim','баталж хэлэх','He claims it’s safe.'],['significant','мэдэгдэхүйц, чухал','There was a significant increase.'],['factor','хүчин зүйл','Price is a key factor.'],['approach','арга барил','We need a new approach.'],['perspective','өнцөг, үзэл','From a customer’s perspective…'],['on the whole','ерөнхийдөө','On the whole, it was a success.'],['to some extent','тодорхой хэмжээгээр','I agree to some extent.'],['a wide range of','өргөн хүрээний','We offer a wide range of services.'],['crucial','маш чухал','Timing is crucial.'],['in contrast','харин эсрэгээр','In contrast, sales fell in May.'],['overall','нийтдээ','Overall, I support the idea.']],
+ write:'Opinion essay: “Working from home is better than working in the office.” Санал нийлэх үү? (200–250 үг)'}
+];
+const GX=[
+{intro:'Англи хэлэнд “одоо”-г <b>2 янзаар</b> хэлдэг: <b>байнга хийдэг</b> зүйл ба <b>яг одоо хийж байгаа</b> зүйл.',rules:[
+ {h:'Present Simple — байнга, дандаа',m:'Зуршил, давтагддаг үйл, үнэн зүйлийг хэлнэ. “Би ерөнхийдөө ингэдэг” гэсэн утга.',f:[[['s','I / you / we / they'],'+',['v','V','үйл үг']],[['s','he / she / it'],'+',['v','V + s','үйл үг + s']]],ex:['{s:I} {v:work} at a bank {t:every day}.|Би өдөр бүр банкинд ажилладаг.','{s:She} {v:drinks} coffee {t:every morning}.|Тэр өглөө бүр кофе уудаг.','{s:He} {a:does}{n:n’t} {v:like} tea.|Тэр цайнд дургүй.','{a:Do} {s:you} {v:speak} English?|Чи англиар ярьдаг уу?'],tip:'<b>he / she / it</b> үед үйл үгэнд <b>-s</b> залгана. Үгүйсгэх, асуухад <b>do / does</b> хэрэглэнэ. does-ийн дараа -s залгахгүй.'},
+ {h:'Present Continuous — яг одоо',m:'Ярьж байх мөчид болж байгаа, эсвэл энэ хэдэн өдөр түр үргэлжилж буй үйлийг хэлнэ.',f:[[['s','Эзэн'],'+',['a','am / is / are'],'+',['v','V-ing']]],ex:['{s:I} {a:am} {v:working} {t:now}.|Би одоо ажиллаж байна.','{s:She} {a:is} {v:talking} to a customer {t:at the moment}.|Тэр яг одоо харилцагчтай ярьж байна.','{s:We} {a:are} {v:developing} a new app {t:this month}.|Бид энэ сард шинэ апп хөгжүүлж байна.'],tip:'<b>I → am</b> · <b>he / she / it → is</b> · <b>you / we / they → are</b>'},
+ {h:'Хоёрыг харьцуулъя',m:'Нэг үйл үг ч утга нь өөр болно.',c:[['{s:I} {v:work} from the office.','Ерөнхийдөө, байнга'],['{s:I}{a:’m} {v:working} from home {t:this week}.','Зөвхөн энэ долоо хоногт, түр']],tip:'<b>know, like, want, need, understand</b> зэрэг төлөв илэрхийлэх үйл үг -ing авдаггүй: I <b>know</b> ✓ · I am knowing ✗'}]},
+{intro:'Өнгөрсөн зүйлийг <b>3 янзаар</b> ярьдаг: <b>болоод дууссан</b>, <b>тэр үед үргэлжилж байсан</b>, <b>бүр түрүүнд болсон</b>.',rules:[
+ {h:'Past Simple — болоод дууссан',m:'Өнгөрсөнд нэг удаа болоод дууссан үйл. Ихэвчлэн хэзээ болсон нь тодорхой байдаг.',f:[[['s','Эзэн'],'+',['v','V-ed / 2-р хэлбэр']],[['s','Эзэн'],'+',['a','did'],['n','not'],'+',['v','V']]],ex:['{s:I} {v:visited} the branch {t:yesterday}.|Өчигдөр би салбар дээр очсон.','{s:We} {v:went} to Tokyo {t:last year}.|Бид өнгөрсөн жил Токио явсан.','{s:She} {a:did}{n:n’t} {v:come}.|Тэр ирээгүй.'],tip:'<b>did / didn’t</b>-ийн дараа үйл үг үндсэн хэлбэрээрээ орно: didn’t <b>go</b> ✓ · didn’t went ✗'},
+ {h:'Past Continuous — тэр үед үргэлжилж байсан',m:'Өнгөрсний тодорхой нэг мөчид үргэлжилж байсан үйл. Ихэвчлэн өөр үйлээр тасалддаг.',f:[[['s','Эзэн'],'+',['a','was / were'],'+',['v','V-ing']]],ex:['{s:I} {a:was} {v:writing} an email {e:when} {s:my boss} {v:called}.|Дарга утасдахад би имэйл бичиж байсан.','{t:At 8 p.m. yesterday} {s:we} {a:were} {v:having} dinner.|Өчигдөр оройн 8 цагт бид хоол идэж байсан.'],tip:'<b>Урт үйл</b> (was writing) ба <b>богино үйл</b> (called) хамт ирэх нь түгээмэл.'},
+ {h:'Past Perfect — бүр түрүүнд',m:'Өнгөрсөнд болсон хоёр үйлийн аль нь түрүүлж болсныг харуулна.',f:[[['s','Эзэн'],'+',['a','had'],'+',['v','V3','3-р хэлбэр']]],ex:['{e:When} {s:I} {v:arrived}, {s:the meeting} {a:had} {t:already} {v:started}.|Намайг очиход хурал аль хэдийн эхэлчихсэн байсан.','{s:I} {a:had} {t:never} {v:met} him {t:before}.|Би түүнтэй урьд нь уулзаж байгаагүй.'],c:[['{e:When} {s:I} {v:arrived}, {s:the meeting} {v:started}.','Намайг очсоны дараа хурал эхэлсэн'],['{e:When} {s:I} {v:arrived}, {s:the meeting} {a:had} {v:started}.','Хурал намайг очихоос өмнө эхэлсэн']]}]},
+{intro:'Present Perfect бол <b>өнгөрсөн ба одоог холбодог гүүр</b>. Үйл өнгөрсөнд болсон ч үр дүн нь одоо ч байгаа.',rules:[
+ {h:'Present Perfect — үр дүн одоо байгаа',m:'Хэзээ болсон нь чухал биш, одоо ямар байгаа нь чухал.',f:[[['s','Эзэн'],'+',['a','have / has'],'+',['v','V3']]],ex:['{s:I}{a:’ve} {t:already} {v:sent} the email.|Би имэйлийг аль хэдийн илгээчихсэн.','{s:She} {a:has} {t:never} {v:been} to Japan.|Тэр Японд хэзээ ч очиж байгаагүй.','{a:Have} {s:you} {v:finished} {t:yet}?|Дуусгасан уу?'],tip:'<b>already</b> = аль хэдийн · <b>yet</b> = хараахан (асуулт, үгүйсгэлд) · <b>just</b> = дөнгөж сая · <b>ever / never</b> = хэзээ нэгэн цагт / хэзээ ч'},
+ {h:'for ба since',m:'Хэдий хугацаанд үргэлжилж байгааг хэлэхэд хэрэглэнэ.',f:[[['t','for'],'+','хугацааны урт: 3 years, a week'],[['t','since'],'+','эхэлсэн цэг: 2021, Monday']],ex:['{s:I} {a:have} {v:worked} here {t:for three years}.|Би энд гурван жил ажиллаж байна.','{s:I} {a:have} {v:worked} here {t:since 2021}.|Би энд 2021 оноос хойш ажиллаж байна.','{s:I}{a:’ve been} {v:waiting} {t:for an hour}.|Би нэг цаг хүлээж байна.'],tip:'Монголоор “ажиллаж <b>байна</b>” гэж хэлдэг ч англиар <b>since / for</b> байвал Present Perfect хэрэглэнэ: I work here since 2020 ✗'},
+ {h:'Present Perfect эсвэл Past Simple?',m:'Цаг нь тодорхой бол Past Simple, тодорхойгүй бол Present Perfect.',c:[['{s:I} {a:have} {v:lost} my card.','Картаа гээчихсэн, одоо ч байхгүй'],['{s:I} {v:lost} my card {t:yesterday}.','Өчигдөр гээсэн, цаг нь тодорхой']],tip:'<b>yesterday, last week, in 2020, ago</b> зэрэг үг байвал Present Perfect хэрэглэхгүй.'}]},
+{intro:'Ирээдүйг <b>шийдвэр гаргасан цагаас</b> хамаарч өөр өөрөөр хэлдэг.',rules:[
+ {h:'will — тэр даруй шийдэх, таамаглах',m:'Ярьж байхдаа гэнэт шийдсэн зүйл, амлалт, ерөнхий таамаг.',f:[[['s','Эзэн'],'+',['a','will'],'+',['v','V']]],ex:['{s:I}{a:’ll} {v:call} you back.|Би эргээд залгая.','I think {s:prices} {a:will} {v:rise}.|Үнэ өснө гэж бодож байна.','{s:I} {a:won’t} {v:tell} anyone.|Би хэнд ч хэлэхгүй.']},
+ {h:'be going to — урьдчилан төлөвлөсөн',m:'Аль хэдийн шийдчихсэн төлөвлөгөө, эсвэл нотолгоотой таамаг.',f:[[['s','Эзэн'],'+',['a','am / is / are going to'],'+',['v','V']]],ex:['{s:I}{a:’m going to} {v:take} an IELTS course.|Би IELTS-ийн сургалтад суухаар шийдсэн.','Look at the clouds! {s:It}{a:’s going to} {v:rain}.|Бороо орох нь илт байна.'],c:[['“The phone is ringing.” — “{s:I}{a:’ll} {v:get} it.”','Яг одоо шийдсэн'],['{s:I}{a:’m going to} {v:buy} a laptop {t:next month}.','Өмнө нь шийдчихсэн']]},
+ {h:'Хуваарь ба товлосон уулзалт',m:'Товлосон уулзалтад Present Continuous, хуваарьт Present Simple хэрэглэнэ.',ex:['{s:I}{a:’m} {v:meeting} the director {t:at 3 tomorrow}.|Маргааш 3 цагт захиралтай уулзана.','{s:The train} {v:leaves} {t:at 8}.|Галт тэрэг 8 цагт хөдөлнө.']},
+ {h:'Future Perfect — тэр үед гэхэд дууссан байна',m:'Ирээдүйн тодорхой цаг гэхэд дууссан байх үйл.',f:[[['t','By …'],',',['s','Эзэн'],'+',['a','will have'],'+',['v','V3']]],ex:['{t:By June} {s:I} {a:will have} {v:finished} the course.|Зургадугаар сар гэхэд би сургалтаа дуусгачихсан байна.','{t:This time tomorrow} {s:I} {a:will be} {v:flying} to Seoul.|Маргааш энэ үед би Сөүл рүү нисч явна.'],tip:'<b>if, when</b>-ий дараа will бичихгүй: When I <b>finish</b>, I’ll call you ✓'}]},
+{intro:'“Хэрэв … бол …” гэдгийг англиар <b>хэр бодит вэ</b> гэдгээс хамаарч 3 янзаар хэлнэ.',rules:[
+ {h:'Zero — үргэлж үнэн',m:'Шинжлэх ухааны үнэн, дүрэм. Үргэлж ингэж болдог.',f:[[['e','If'],'+',['v','Present'],',',['v','Present']]],ex:['{e:If} {s:you} {v:heat} ice, {s:it} {v:melts}.|Мөсийг халаавал хайлдаг.','{e:If} {s:you} {v:pay} late, {s:you} {v:pay} a fee.|Хоцорч төлбөл шимтгэл төлдөг.']},
+ {h:'First — бодитоор болж магадгүй',m:'Ирээдүйд үнэхээр болж болох нөхцөл.',f:[[['e','If'],'+',['v','Present'],',',['a','will'],'+',['v','V']]],ex:['{e:If} {s:it} {v:rains}, {s:I}{a:’ll} {v:stay} home.|Бороо орвол гэртээ үлдэнэ.','{s:We} {a:won’t} {v:finish} {e:unless} {s:we} {v:work} harder.|Илүү шаргуу ажиллахгүй бол дуусгахгүй.'],tip:'<b>If</b> талд <b>will</b> хэзээ ч бичихгүй. <b>unless</b> = if not.'},
+ {h:'Second — төсөөлөл, мөрөөдөл',m:'Одоо бодит биш, зүгээр төсөөлж буй нөхцөл. Зөвлөгөө өгөхөд ч хэрэглэдэг.',f:[[['e','If'],'+',['v','Past'],',',['a','would'],'+',['v','V']]],ex:['{e:If} {s:I} {v:had} more time, {s:I} {a:would} {v:study} more.|Илүү цаг байсан бол илүү их сурах байсан.','{e:If} {s:I} {v:were} you, {s:I}{a:’d} {v:apply}.|Би чиний оронд байсан бол өргөдөл өгөх байсан.']},
+ {h:'First эсвэл Second?',m:'Болох магадлал нь хамгийн гол ялгаа.',c:[['{e:If} {s:I} {v:get} the job, {s:I}{a:’ll} {v:buy} a car.','Ажилд орох бодит боломж бий'],['{e:If} {s:I} {v:won} the lottery, {s:I}{a:’d} {v:buy} a house.','Бараг боломжгүй, мөрөөдөл']],tip:'Second conditional-д бүх биед <b>were</b>: If I <b>were</b>, if she <b>were</b>.'}]},
+{intro:'Энэ хичээл <b>өнгөрснийг харамсах</b>, <b>хүсэх</b> тухай.',rules:[
+ {h:'Third — болоогүй өнгөрсөн',m:'Өнгөрсөнд болоогүй зүйлийг “тэгсэн бол …” гэж төсөөлөх, харамсах.',f:[[['e','If'],'+',['a','had'],['v','V3'],',',['a','would have'],'+',['v','V3']]],ex:['{e:If} {s:I} {a:had} {v:studied}, {s:I} {a:would have} {v:passed}.|Сурсан бол тэнцэх байсан (гэвч сураагүй).','{e:If} {s:she} {a:had} {v:asked}, {s:I} {a:would have} {v:helped}.|Тэр асуусан бол би туслах байсан.']},
+ {h:'Mixed — өнгөрсөн нөхцөл, одоогийн үр дүн',m:'Өнгөрсөнд хийсэн, хийгээгүй зүйл одоо нөлөөлж байгаа.',f:[[['e','If'],'+',['a','had'],['v','V3'],',',['a','would'],'+',['v','V']]],ex:['{e:If} {s:I} {a:had} {v:saved} money, {s:I} {a:would} {v:have} a car {t:now}.|Мөнгө хуримтлуулсан бол одоо машинтай байх байсан.']},
+ {h:'wish — хүсэл ба харамсал',m:'Ямар цагийг хэлж байгаагаас хамаарч 3 хэлбэртэй.',f:[[['e','wish'],'+',['v','Past'],'= одоо'],[['e','wish'],'+',['a','had'],['v','V3'],'= өнгөрсөн'],[['e','wish'],'+',['a','would'],['v','V'],'= дургүйцэх']],ex:['{s:I} {e:wish} {s:I} {v:spoke} English fluently.|Англиар чөлөөтэй ярьдаг ч болоосой.','{s:I} {e:wish} {s:I} {a:had} {v:started} {t:earlier}.|Эртхэн эхэлсэн ч болоосой.','{s:I} {e:wish} {s:he} {a:would} {v:stop} interrupting.|Тэр яриа таслахаа болиосой.'],tip:'If талд <b>would</b> бичихгүй: If I would have known ✗ → If I <b>had known</b> ✓'}]},
+{intro:'Үйлийг <b>хэн хийсэн нь биш, юу болсон нь</b> чухал үед Passive хэрэглэнэ.',rules:[
+ {h:'Active → Passive',m:'Үйлийг хүлээн авагч нь өгүүлбэрийн эхэнд гарна.',f:[[['s','Эзэн'],'+',['a','be'],'+',['v','V3'],'+',['e','(by …)']]],c:[['{s:Anna} {v:wrote} the report.','Анна тайланг бичсэн (Active)'],['{s:The report} {a:was} {v:written} {e:by} Anna.','Тайланг Анна бичсэн (Passive)']],ex:['{s:Loans} {a:are} {v:approved} {t:within 3 days}.|Зээл 3 хоногт батлагддаг.','{s:This app} {a:is} {v:used} by millions.|Энэ аппыг сая сая хүн ашигладаг.']},
+ {h:'Цаг бүрт: зөвхөн be өөрчлөгдөнө',m:'V3 хэзээ ч өөрчлөгдөхгүй, зөвхөн <b>be</b>-гийн хэлбэр солигдоно.',ex:['{s:It} {a:is} {v:made}.|Одоо цаг','{s:It} {a:is being} {v:made}.|Яг одоо хийгдэж байна','{s:It} {a:was} {v:made}.|Өнгөрсөн цаг','{s:It} {a:has been} {v:made}.|Одоо төгссөн цаг','{s:It} {a:will be} {v:made}.|Ирээдүй цаг','{s:It} {a:can be} {v:made}.|Модаль үйл үгтэй']},
+ {h:'have something done — бусдаар хийлгэх',m:'Өөрөө биш, үйлчилгээ, мэргэжилтнээр хийлгэсэн.',f:[[['s','Эзэн'],'+',['a','have'],'+','юм','+',['v','V3']]],ex:['{s:I} {a:had} my laptop {v:repaired}.|Би зөөврийн компьютераа засуулсан.','{s:She} {a:is having} her hair {v:cut}.|Тэр үсээ засуулж байна.'],tip:'Бизнес, албан бичигт Passive маш түгээмэл. Өгүүлбэрийг албан, төвийг сахисан болгодог.'}]},
+{intro:'Модаль үйл үг нь үйлд <b>заавал, зөвлөгөө, магадлал</b> гэсэн өнгө нэмдэг. Араас нь үргэлж үндсэн хэлбэр орно.',rules:[
+ {h:'Заавал · хориглоно · шаардлагагүй',m:'Энэ гурвыг андуурч болохгүй.',f:[[['a','must / have to'],'+',['v','V'],'= заавал'],[['a','must'],['n','n’t'],'+',['v','V'],'= хориглоно'],[['a','don’t have to'],'+',['v','V'],'= шаардлагагүй']],ex:['{s:You} {a:must} {v:wear} a seatbelt.|Заавал хамгаалах бүс зүүнэ.','{s:You} {a:must}{n:n’t} {v:share} your PIN.|PIN кодоо хуваалцаж болохгүй.','{s:You} {a:don’t have to} {v:wear} a tie.|Зангиа зүүх шаардлагагүй (хүсвэл болно).'],tip:'<b>mustn’t</b> = хийж <b>болохгүй</b> · <b>don’t have to</b> = хийхгүй байж <b>болно</b>'},
+ {h:'Зөвлөгөө өгөх',m:'should нь зөвлөгөө, should have нь өнгөрсөнд хийх ёстой байсан ч хийгээгүй зүйл.',f:[[['a','should'],'+',['v','V']],[['a','should have'],'+',['v','V3']]],ex:['{s:You} {a:should} {v:rest}.|Чи амрах хэрэгтэй.','{s:I} {a:should have} {v:checked} the numbers.|Тоонуудаа шалгах ёстой байсан юм (шалгаагүй).']},
+ {h:'Таамаглал — хэр итгэлтэй вэ?',m:'Нотолгоонд тулгуурласан логик дүгнэлт.',f:[[['a','must'],'= 90% тийм'],[['a','might / could'],'= 50% магадгүй'],[['a','can’t'],'= 0% тийм биш']],ex:['{s:He} {a:must} {v:be} in a meeting.|Хуралд орсон байх нь гарцаагүй.','{s:She} {a:might} {v:be} late.|Тэр хоцорч магадгүй.','{s:That} {a:can’t} {v:be} Bat. He’s in Japan.|Тэр Бат байж таарахгүй.','{s:It} {a:must have} {v:rained} {t:last night}.|Өнгөрсөн шөнө бороо орсон байх нь.'],tip:'modal-ийн ард <b>to</b> бичихгүй: must <b>go</b> ✓ · must to go ✗'}]},
+{intro:'Хэн нэгний хэлснийг дамжуулахдаа <b>цагийг нэг алхам ухраана</b>.',rules:[
+ {h:'Цагийг ухраах',m:'Тэр хүний хэлсэн цаг нэг шат хойш шилжинэ.',f:[[['a','am / is'],'→',['a','was']],[['a','will'],'→',['a','would']],[['a','can'],'→',['a','could']],[['a','have done'],'→',['a','had done']]],c:[['“{s:I} {a:am} tired.”','Шууд хэлсэн'],['{s:She} {e:said} {s:she} {a:was} tired.','Дамжуулсан']],ex:['“{s:We} {a:will} {v:call} you.” → {s:They} {e:said} {s:they} {a:would} {v:call} me.|Тэд надад залгана гэж хэлсэн.']},
+ {h:'Асуултыг дамжуулах',m:'Асуултын дараалал алга болж, энгийн өгүүлбэрийн дараалал болно. do / did хэрэглэхгүй.',c:[['“Where {a:do} {s:you} {v:work}?”','Шууд асуулт'],['{s:He} {e:asked} {e:where} {s:I} {v:worked}.','Дамжуулсан асуулт']],ex:['{s:She} {e:asked} {e:if} {s:I} {a:had} {v:finished} the report.|Тэр намайг тайлангаа дуусгасан эсэхийг асуусан.'],tip:'Тийм / үгүй асуултад <b>if</b> эсвэл <b>whether</b> хэрэглэнэ.'},
+ {h:'Тушаал, хүсэлт',m:'tell / ask + хүн + (not) to + V',f:[[['e','told / asked'],'+','хүн','+',['n','(not)'],['e','to'],'+',['v','V']]],c:[['“Don’t be late.”','Шууд'],['{s:She} {e:told} us {n:not} {e:to} {v:be} late.','Дамжуулсан']],tip:'Цагийн үг: today → <b>that day</b> · tomorrow → <b>the next day</b> · yesterday → <b>the day before</b> · here → <b>there</b>'}]},
+{intro:'Холбоот өгүүлбэр нь <b>хоёр өгүүлбэрийг нэг болгож</b>, хүн, юмыг тодорхойлдог.',rules:[
+ {h:'Аль үгийг хэрэглэх вэ?',m:'Тодорхойлж буй зүйлээс хамаарна.',f:[[['e','who'],'= хүн'],[['e','which'],'= юм'],[['e','whose'],'= хэний'],[['e','where'],'= газар'],[['e','when'],'= цаг']],ex:['{s:The woman} {e:who} {v:called} you is my manager.|Чамд утасдсан эмэгтэй бол миний менежер.','This is {s:the branch} {e:where} I opened my account.|Энэ бол миний данс нээсэн салбар.','{s:My colleague}, {e:whose} car was stolen, came by taxi.|Машинаа хулгайд алдсан хамт ажиллагч таксигаар ирсэн.']},
+ {h:'Таслалтай эсвэл таслалгүй?',m:'Мэдээлэл заавал хэрэгтэй эсэхээс хамаарна.',c:[['{s:The employee} {e:who} {v:helped} me was kind.','Таслалгүй: аль ажилтан болохыг заана. that хэрэглэж болно.'],['{s:My manager}, {e:who} {a:has} {v:worked} here for 10 years, is great.','Таслалтай: нэмэлт мэдээлэл. that хэрэглэхгүй.']],tip:'Тухайн үг тусагдахуун бол хасаж болно: The book <b>(that)</b> I read was great.'},
+ {h:'Товчлох: -ing ба V3',m:'who is, which was зэргийг хасаад үйл үгээр шууд тодорхойлно.',c:[['{s:The man} {v:standing} at the door…','= who is standing (идэвхтэй)'],['{s:The report} {v:written} by Anna…','= which was written (идэвхгүй)']],ex:['{s:The documents} {v:lying} on the desk are confidential.|Ширээн дээр байгаа бичиг баримт нууц.','{s:The system} {v:installed} {t:last year} is outdated.|Өнгөрсөн жил суулгасан систем хуучирсан.']}]},
+{intro:'Зарим үйл үгийн ард <b>-ing</b>, заримынх нь ард <b>to + V</b> орно. Энэ нь цээжлэх зүйл.',rules:[
+ {h:'Үйл үг + -ing',m:'enjoy, avoid, finish, mind, suggest, consider, keep, practise',f:[[['e','enjoy / avoid / finish …'],'+',['v','V-ing']]],ex:['{s:I} {e:enjoy} {v:working} with people.|Би хүмүүстэй ажиллах дуртай.','{s:She} {e:suggested} {v:postponing} the meeting.|Тэр хурлыг хойшлуулахыг санал болгосон.']},
+ {h:'Үйл үг + to + V',m:'want, decide, plan, hope, agree, refuse, manage, afford, promise',f:[[['e','want / decide / plan …'],'+',['v','to V']]],ex:['{s:We} {e:decided} {v:to cancel} the meeting.|Бид хурлыг цуцлахаар шийдсэн.','{s:I} {e:managed} {v:to finish} on time.|Би цагтаа дуусгаж амжсан.']},
+ {h:'Угтвар үгийн дараа үргэлж -ing',m:'in, at, of, about, to (угтвар үг) гэх мэтийн дараа.',ex:['{s:I}’m interested {e:in} {v:learning} English.|Би англи хэл сурах сонирхолтой.','{s:I}’m looking forward {e:to} {v:meeting} you.|Тантай уулзахыг тэсэн ядан хүлээж байна.'],c:[['{e:stop} {v:smoking}','Тамхинаас гарах'],['{e:stop} {v:to smoke}','Тамхи татахаар зогсох']],tip:'<b>look forward to</b> дахь to бол угтвар үг: look forward to <b>hearing</b> ✓'},
+ {h:'Phrasal verbs',m:'Үйл үг + жижиг үг нийлээд огт шинэ утга үүсгэнэ. Бүтнээр нь цээжил.',ex:['{s:We} {v:came up with} a solution.|Бид шийдэл олж гаргасан.','{s:I}’ll {v:look into} it.|Би үүнийг шалгаж үзье.','{s:She} {v:took over} the project.|Тэр төслийг хариуцаж авсан.','{s:We} {v:ran out of} time.|Бидэнд цаг дууссан.']}]},
+{intro:'B2 түвшний гол ялгаа бол бодлоо <b>логик, холбоостой</b> илэрхийлэх чадвар.',rules:[
+ {h:'although ба despite',m:'Хоёулаа “… ч гэсэн” гэсэн утгатай, гэхдээ араас нь өөр зүйл орно.',f:[[['e','although'],'+',['s','бүтэн өгүүлбэр']],[['e','despite'],'+',['v','нэр үг / V-ing']]],c:[['{e:Although} {s:it} {v:was} expensive, I bought it.','although + өгүүлбэр'],['{e:Despite} {v:the price}, I bought it.','despite + нэр үг']],tip:'Despite it was raining ✗ → <b>Although</b> it was raining ✓'},
+ {h:'Өгүүлбэрийн эхний холбоос үгс',m:'Цэгийн дараа эхэлж, араас нь таслал тавина.',ex:['It’s cheap. {e:However}, it’s slow.|Хямд. Гэвч удаан.','The app is fast. {e:Moreover}, it’s secure.|Апп хурдан. Түүнээс гадна найдвартай.','The project was delayed. {e:As a result}, we lost the client.|Төсөл хойшилсон. Үүний улмаас харилцагчаа алдсан.']},
+ {h:'Шалтгаан ба үр дүн',m:'because + өгүүлбэр, because of / due to + нэр үг.',c:[['{e:because} {s:the weather} {v:was} bad','+ өгүүлбэр'],['{e:due to} {v:bad weather}','+ нэр үг']],ex:['I like tea, {e:whereas} my wife prefers coffee.|Би цайнд дуртай, харин эхнэр маань кофе илүүд үздэг.']},
+ {h:'Opinion essay-ийн бүтэц',m:'B2 бичгийн даалгаварт ингэж бич.',f:[[['e','1. Танилцуулга'],'байр сууриа хэл'],[['e','2–3. Аргумент'],'жишээтэй 2 шалтгаан'],[['e','4. Эсрэг тал'],'On the other hand…'],[['e','5. Дүгнэлт'],'In conclusion…']],ex:['{e:Firstly}, {s:remote work} {v:saves} time.|Нэгдүгээрт, зайнаас ажиллах нь цаг хэмнэдэг.','{e:On the other hand}, {s:it} {a:can} {v:feel} lonely.|Нөгөө талаар, ганцаардмал санагдаж болно.','{e:In conclusion}, {s:I} {v:believe} a mix of both is best.|Дүгнэж хэлэхэд, хоёуланг нь хослуулах нь хамгийн зөв гэж бодож байна.'],tip:'Холбоос үгс (<b>Firstly, Moreover, However, In conclusion</b>) нь шалгагчид “B2” гэсэн дохио өгдөг.'}]}
+];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>String(s).toLowerCase().replace(/[’‘`]/g,"'").replace(/[.,!?;:"“”]/g,'').replace(/\s+/g,' ').trim();
+const clean=s=>s.replace(/\s*\([^)]*\)/g,'').trim();
+const lk=a=>`<a href="${a[1]}" target="_blank" rel="noopener"><b>${a[0]}</b></a>`;
+const GOAL=250,DN=['Даваа','Мягмар','Лхагва','Пүрэв','Баасан'];
+const IC={flame:'<path d="M12 2.5c1.2 3.2 5.5 5.4 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.3 1-3.9 2.3-5 0 2 .9 3.2 2.2 3.2 0-3.2-1.2-5.3 1-8.7z"/>',bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',check:'<path d="m5 12.5 4.5 4.5L19 7"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5v-15"/>',head:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>',pen:'<path d="M4 20h4L19.5 8.5l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',spk:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19.5 6a8 8 0 0 1 0 12"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5a3.5 3.5 0 0 0 3.8 4M16 6h3.5a3.5 3.5 0 0 1-3.8 4M12 13v4M8 21h8M9.5 17h5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',home:'<path d="M3 11 12 4l9 7v9.5h-6.5v-6h-5v6H3z"/>',cards:'<rect x="3" y="7" width="13" height="14" rx="2.5"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',chat:'<path d="M4 5h16v11H9.5L4 20z"/>',grid:'<rect x="3" y="4" width="7.5" height="6" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',tv:'<rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8"/>',left:'<path d="M15 5l-7 7 7 7"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',note:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'};
+const ic=(n,s=24,w=2.3)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const mas=(mood='happy',s=96)=>`<svg class="mas" width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5C66 22 88 38 88 62a38 38 0 0 1-76 0C12 38 34 22 50 5z" fill="var(--ink)"/><ellipse cx="38" cy="58" rx="8.5" ry="10.5" fill="var(--bg)"/><ellipse cx="62" cy="58" rx="8.5" ry="10.5" fill="var(--bg)"/><circle cx="${mood==='sad'?38:40}" cy="${mood==='sad'?62:59}" r="4.2" fill="var(--ink)"/><circle cx="${mood==='sad'?62:64}" cy="${mood==='sad'?62:59}" r="4.2" fill="var(--ink)"/>${mood==='sad'?'<path d="M42 82q8-6 16 0" stroke="var(--bg)" stroke-width="4" fill="none" stroke-linecap="round"/>':mood==='wow'?'<ellipse cx="50" cy="79" rx="6" ry="7" fill="var(--bg)"/>':'<path d="M39 75q11 10 22 0" stroke="var(--bg)" stroke-width="4.5" fill="none" stroke-linecap="round"/>'}</svg>`;
+
+/* state */
+const KEY='b2duo-v1';
+let S={xp:0,daily:{},streak:{n:0,last:''},done:{},writes:{},weak:{},unlock:false};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)S=Object.assign(S,o)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ds(new Date());
+function weekendGap(a,b){const d=new Date(a+'T00:00'),e=new Date(b+'T00:00');d.setDate(d.getDate()+1);while(d<e){const w=d.getDay();if(w&&w!==6)return false;d.setDate(d.getDate()+1)}return true}
+const streak=()=>{const l=S.streak.last;if(!l)return 0;const t=today();return l===t||weekendGap(l,t)?S.streak.n:0};
+function gain(x){S.xp+=x;const t=today();S.daily[t]=(S.daily[t]||0)+x;if(S.streak.last!==t){S.streak.n=S.streak.last&&weekendGap(S.streak.last,t)?S.streak.n+1:1;S.streak.last=t}save()}
+
+/* curriculum */
+const MONTH=w=>MON[Math.floor(w/4)];
+function lessons(w,d){
+ const u=W[w],m=MONTH(w),Q=(mins,t,ic,html)=>({k:'quest',mins,t,ic,html});
+ const L=[
+  [{k:'learn',t:'Дүрэм үзэх',s:u.t,ic:'book',mins:45},{k:'sess',mode:'quiz',t:'Дүрмийн дасгал',s:'6 асуулт',ic:'star',mins:20},{k:'sess',mode:'new',r:[0,8],t:'Шинэ үг 1–8',s:u.vt,ic:'cards',mins:30},Q(45,'Сонсох','head',`${lk(m.lis[0])}-ээс 2 бичлэг сонс. Эхлээд субтитргүй, дараа нь тексттэй нь сонсоод ойлгоогүй хэсгээ олж хар.`),Q(40,'Унших','book',`${lk(m.read[0])}-ээс нэг нийтлэл унш. Мэдэхгүй 5-аас ихгүй үгээ тэмдэглэ, бүх үгийг орчуулах гэж бүү оролд.`),{k:'write',t:'Өдрийн тэмдэглэл',s:'50+ үг',ic:'pen',mins:30,min:50,prompt:'Write 5–7 sentences about your day. Use this week’s grammar: '+u.en+'.'}],
+  [{k:'sess',mode:'rev',r:[0,8],t:'Өчигдрийн үгс',s:'Давтлага',ic:'cards',mins:20},{k:'sess',mode:'build',t:'Өгүүлбэр угсрах',s:'Дүрэм + сонсох',ic:'grid',mins:40},{k:'sess',mode:'new',r:[8,15],t:'Шинэ үг 9–15',s:u.vt,ic:'cards',mins:30},Q(45,'Диктант сонсох','head',`${lk(m.lis[0])}: 1 минутын хэсгийг зогсоож зогсоож сонсоод үг бүрийг бичиж ав. Дараа нь тексттэй тулгаж шалга. Сонсох чадварыг хамгийн хурдан ахиулдаг дасгал.`),Q(40,'Унших','book',`${lk(m.read[1])}-ээс нэг нийтлэл уншаад гол санааг 3 өгүүлбэрээр англиар бич.`),Q(35,'Shadowing','chat','Сонссон бичлэгээ өгүүлбэр бүрээр зогсоож, дуудлага, аялгыг нь яг дуурайж давт. Чанга хэлэх боломжгүй бол шивнэх эсвэл уруулаа хөдөлгөөд л хангалттай.')],
+  [{k:'sess',mode:'all',t:'15 үг бүгд',s:'Хослуулах + бичих',ic:'cards',mins:20},{k:'sess',mode:'mix',t:'Холимог дасгал',s:'Дүрэм',ic:'star',mins:30},Q(50,'Чөлөөт сонсох','tv',`${lk(m.lis[1])}: 20–30 минутын бичлэгийг англи субтитртэй үз. Зогсоох шаардлагагүй, ерөнхий агуулгыг нь ойлгох нь гол.`),Q(40,'Унших','book',`${lk(m.read[0])}-ээс шинэ нийтлэл уншаад энэ долоо хоногийн дүрэм орсон 3 өгүүлбэрийг олж бич.`),{k:'write',t:'Бичгийн даалгавар',s:'100+ үг',ic:'pen',mins:50,min:100,prompt:u.write},{k:'sess',mode:'spell',t:'Үгийн тест',s:'Бичиж шалгах',ic:'target',mins:20}],
+  [{k:'sess',mode:'revall',t:'Хуучин үгс',s:'Өмнөх бүлгүүд',ic:'cards',mins:20},Q(45,'Сонсох','head',`${lk(m.lis[0])}-ээс 2 бичлэг сонсоод тус бүрийн гол санааг 2 өгүүлбэрээр бич.`),Q(45,'Гүнзгий унших','book',`${lk(m.read[1])}-ээс уртавтар нийтлэл унш. Догол мөр бүрийн гол санааг нэг өгүүлбэрээр тэмдэглэ.`),{k:'write',t:'Бичгээ засаж дахин бичих',s:'Claude-ийн засвараар',ic:'pen',mins:40,min:100,prompt:'Лхагва гарагийн бичгээ Claude-д засуулаад, засварыг нь үндэслэн цэвэр хувилбарыг энд дахин бич. Алдаа бүрээ “Алдааны дэвтэр”-тээ буулга.'},Q(30,'Shadowing','chat','Мягмар гарагт дуурайсан бичлэгээ дахин дуурай. Энэ удаа текстгүйгээр оролдоод үз.'),{k:'sess',mode:'mix',t:'Холимог дасгал',s:'Дүрэм давтах',ic:'star',mins:30}],
+  [{k:'sess',mode:'test',t:'Бүлгийн шалгалт',s:'Дүрэм + үг + сонсох',ic:'trophy',mins:35},Q(50,'Дуртай зүйлээ англиар','tv','Англи субтитртэй кино, цуврал эсвэл YouTube үз. Хөгжилтэй байх нь чухал.'),Q(40,'Унших','book','Өөрийн сонирхсон сэдвээр (технологи, бизнес, спорт) англи нийтлэл унш.'),{k:'write',t:'Долоо хоногийн дүгнэлт',s:'60+ үг',ic:'pen',mins:25,min:60,prompt:'“This week I learned…” гэж эхлүүлээд юу сурч, юунд хүндрэлтэй байснаа бич.'},Q(35,'Алдааны дэвтэр','note','Энэ долоо хоногт гаргасан алдаануудаа нэгтгэ. Дараагийн бүлгийн дүрмийг гүйлгэж хар.'),{k:'sess',mode:'weak',t:'Сул үгсээ давтах',s:'Алдсан үгс',ic:'cards',mins:25}]
+ ][d];
+ if(d===4&&w%4===3)L.splice(1,0,Q(30,'Түвшин тогтоох тест','target',`Сарын шалгалт: ${lk(['Түвшин тогтоох тест','https://claude.ai/artifact/S6czNgNSFjzFqMfQKyfMk5'])}-ийг дахин өгөөд үр дүнгээ Claude-д илгээ.`));
+ return L;
+}
+const lkey=(w,d,k)=>w+'-'+d+'-'+k;
+const dayDone=(w,d)=>lessons(w,d).every((_,k)=>S.done[lkey(w,d,k)]);
+const dayN=(w,d)=>lessons(w,d).filter((_,k)=>S.done[lkey(w,d,k)]).length;
+const unlocked=(w,d)=>S.unlock||(w===0&&d===0)||(d>0?dayDone(w,d-1):dayDone(w-1,4));
+function curDay(){for(let w=0;w<12;w++)for(let d=0;d<5;d++)if(!dayDone(w,d))return[w,d];return[11,4]}
+const words=w=>W[w].words.map((x,i)=>({en:x[0],mn:x[1],ex:x[2],key:w+':'+i}));
+const allWords=()=>W.flatMap((_,w)=>words(w));
+
+/* speech */
+function say(t,rate=.9){try{if(!('speechSynthesis' in window))return toast('Таны хөтөч дуу тоглуулахгүй байна');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=rate;const v=speechSynthesis.getVoices().find(v=>/^en[-_]US/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+if('speechSynthesis' in window)speechSynthesis.getVoices();
+
+/* sessions */
+function makeSess(w,mode,r){
+ const u=W[w],ws=words(w),sub=r?ws.slice(r[0],r[1]):ws;
+ const mcq=()=>sh(u.quiz).map(q=>({type:'mcq',q}));
+ const bld=a=>sh(u.ex).map(e=>({type:'build',en:e[0],mn:clean(e[1]),audio:a,w}));
+ let it=[],intro=[];
+ if(mode==='quiz')it=mcq();
+ else if(mode==='new'){intro=sub;it=[...sh(sub).map(x=>({type:'meaning',x})),{type:'match',set:sh(sub).slice(0,5)},...sh(sub).slice(0,4).map(x=>({type:'reverse',x})),...sh(sub).slice(0,3).map(x=>({type:'listen',x}))]}
+ else if(mode==='rev')it=[...sh(sub).map(x=>({type:'reverse',x})),...sh(sub).slice(0,4).map(x=>({type:'spell',x}))];
+ else if(mode==='build')it=[...bld(false),...bld(true).slice(0,2),...sh(u.quiz).slice(0,3).map(q=>({type:'mcq',q}))];
+ else if(mode==='all')it=[{type:'match',set:sh(ws).slice(0,5)},{type:'match',set:sh(ws).slice(5,10)},{type:'match',set:sh(ws).slice(10,15)},...sh(ws).slice(0,5).map(x=>({type:'spell',x}))];
+ else if(mode==='mix')it=sh([...mcq(),...sh(u.ex).map(e=>({type:'build',en:e[0],mn:clean(e[1]),audio:Math.random()<.5,w}))]);
+ else if(mode==='spell')it=sh(ws).map(x=>({type:'spell',x}));
+ else if(mode==='revall'){const old=w?sh(W.slice(0,w).flatMap((_,i)=>words(i))).slice(0,10):sh(ws).slice(0,10);it=[{type:'match',set:old.slice(0,5)},...old.slice(5).map(x=>({type:Math.random()<.5?'listen':'reverse',x}))]}
+ else if(mode==='test')it=[...mcq(),...sh(ws).slice(0,6).map(x=>({type:'spell',x})),{type:'match',set:sh(ws).slice(0,5)},...bld(true).slice(0,2)];
+ else if(mode==='weak'){const pool=allWords().filter(x=>S.weak[x.key]);const src=(pool.length>=4?sh(pool):sh(ws)).slice(0,10);it=[...src.map(x=>({type:['reverse','listen','spell'][Math.random()*3|0],x}))];if(src.length>=5)it.unshift({type:'match',set:src.slice(0,5)})}
+ return{intro,items:it};
+}
+let sess=null,V={tab:'path',scr:null},first=true;
+function startSess(w,mode,r,key,title){
+ const s=makeSess(w,mode,r);
+ sess={w,key,title,intro:s.intro,ii:0,items:s.items,i:0,sel:null,typed:'',built:[],fb:null,ok:0,tot:0,xp:0,combo:0,best:0,t0:Date.now(),m:null};
+ V.scr={t:s.intro.length?'intro':'sess'};render();
+}
+function prep(it){
+ if(it.opts)return;
+ const pool=allWords();
+ if(it.type==='meaning'||it.type==='listen'){const d=sh(pool.filter(p=>p.mn!==it.x.mn)).slice(0,3);it.opts=sh([it.x,...d]).map(o=>o.mn);it.ans=it.opts.indexOf(it.x.mn)}
+ if(it.type==='reverse'){const d=sh(pool.filter(p=>p.en!==it.x.en)).slice(0,3);it.opts=sh([it.x,...d]).map(o=>o.en);it.ans=it.opts.indexOf(it.x.en)}
+ if(it.type==='mcq'){it.opts=it.q[1];it.ans=it.q[2]}
+ if(it.type==='build'){const toks=it.en.split(' ');const others=sh(W[it.w].ex.flatMap(e=>e[0].split(' ')).filter(t=>!toks.map(norm).includes(norm(t)))).slice(0,3);it.bank=sh([...toks,...others]).map((t,i)=>({t,i}))}
+ if(it.type==='match'){it.L=sh(it.set.map(x=>x.en));it.R=sh(it.set.map(x=>x.mn));it.gone=[];it.err=0}
+}
+const cur=()=>sess.items[sess.i];
+function check(){
+ const it=cur();let ok=false,right='',expl='';
+ if(['mcq','meaning','reverse','listen'].includes(it.type)){ok=sess.sel===it.ans;right=it.opts[it.ans];if(it.type==='mcq')expl=it.q[3];if(it.type==='listen')right=it.x.en+' — '+it.x.mn}
+ if(it.type==='spell'){const a=norm(sess.typed),t=norm(it.x.en);ok=a===t||('be '+a)===t||a===t.replace(/^to /,'');right=it.x.en}
+ if(it.type==='build'){ok=norm(sess.built.map(b=>b.t).join(' '))===norm(it.en);right=it.en}
+ if(it.type==='match'){ok=it.err===0;right=''}
+ grade(it,ok,right,expl);
+}
+function grade(it,ok,right,expl){
+ if(!it.retry){sess.tot++;if(ok){sess.ok++;sess.combo++;sess.best=Math.max(sess.best,sess.combo);sess.xp+=10+(sess.combo>=5?5:0)}else sess.combo=0}
+ if(!ok){if(it.x)S.weak[it.x.key]=(S.weak[it.x.key]||0)+1;if(it.type!=='match'&&!it.retry)sess.items.push(Object.assign({},it,{retry:true,opts:null,bank:null}));if(it.type==='match'&&it.set)it.set.forEach(x=>S.weak[x.key]=(S.weak[x.key]||0)+1)}
+ else if(it.x&&S.weak[it.x.key]&&it.retry){S.weak[it.x.key]=Math.max(0,S.weak[it.x.key]-1)}
+ sess.fb={ok,right,expl};save();
+ if(it.type==='build'||it.type==='listen'||it.type==='spell')say(it.en||it.x.en);
+ render();
+}
+function next(){sess.i++;sess.sel=null;sess.typed='';sess.built=[];sess.fb=null;if(sess.i>=sess.items.length){V.scr={t:'end'}}render()}
+
+/* views */
+function top(){
+ const s=streak(),t=S.daily[today()]||0,p=Math.min(1,t/GOAL),C=2*Math.PI*15;
+ return `<div class="top"><a class="brand" data-tab="path" href="#"><span class="logo">${mas('happy',34)}</span>English B2<small>3 сарын хөтөлбөр</small></a><nav class="tnav">${[['path','home','Зам'],['rules','book','Дүрэм'],['words','cards','Үгс'],['me','user','Профайл']].map(n=>`<button class="${V.tab===n[0]?'on':''}" data-tab="${n[0]}">${ic(n[1],20)}${n[2]}</button>`).join('')}</nav><div class="stats"><div class="stat ${s?'':'off'}" title="Тасралтгүй өдөр">${ic('flame',26)} ${s}</div><div class="stat" title="Нийт XP">${ic('bolt',24)} ${S.xp}</div><div class="stat" title="Өдрийн зорилго"><div class="ring"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="15" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="19" cy="19" r="15" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 19 19)"/></svg></div>${t}/${GOAL}</div></div></div>`;
+}
+function nav(){return `<nav class="nav">${[['path','home','Зам'],['rules','book','Дүрэм'],['words','cards','Үгс'],['me','user','Профайл']].map(n=>`<button class="${V.tab===n[0]?'on':''}" data-tab="${n[0]}">${ic(n[1],24)}${n[2]}</button>`).join('')}</nav>`}
+function side(cw,cd){
+ const t=S.daily[today()]||0,L=lessons(cw,cd),n=dayN(cw,cd);
+ return `<aside class="pside"><div class="card ink"><span style="opacity:.7;font-weight:800;font-size:14px">Өнөөдрийн хичээл</span><h2 style="margin:4px 0 2px">${cw+1}-р бүлэг · ${DN[cd]}</h2><p style="margin:0 0 14px;opacity:.8;font-weight:700">${W[cw].t} · ${n}/${L.length} хийгдсэн</p><button class="btn w" style="background:var(--bg);color:var(--ink)" data-day="${cw},${cd}">${n?'ҮРГЭЛЖЛҮҮЛЭХ':'ЭХЛЭХ'}</button></div>
+ <div class="card"><b>Өдрийн зорилго</b><div class="daybar"><i style="width:${Math.min(100,t/GOAL*100)}%"></i></div><span class="mute" style="font-weight:800">${t} / ${GOAL} XP</span></div>
+ <div class="card"><b>Энэ бүлгийн дүрэм</b>${GX[cw].rules.map((r,i)=>`<div style="margin-top:10px;font-weight:800">${i+1}. ${esc(r.h)}</div>${r.f?fx(r.f[0]):''}`).join('')}<button class="btn ghost w" style="margin-top:12px" data-guide="${cw}">Хичээл үзэх</button></div>
+ <div class="card"><b>12 цаг нэг дор</b><p class="mute" style="margin:4px 0 12px;font-weight:700">Бүх цагийн томъёог нэг хүснэгтээр</p><button class="btn ghost w" data-tab="rules">Хүснэгт харах</button></div></aside>`;
+}
+function vPath(){
+ const [cw,cd]=curDay(),OFF=[0,-64,-90,-64,0];
+ let h=`<div class="hero">${mas('happy',84)}<div class="bubble">${S.xp?'Сайн байна! Өнөөдрийн хичээлээ үргэлжлүүлье.':'Сайн уу! Эхний хичээлээс эхэлье. Өдөрт ердөө 3.5 цаг.'}</div></div>`;
+ for(let w=0;w<12;w++){
+  if(w%4===0)h+=`<div class="month">${MON[w/4].name}</div>`;
+  const u=W[w];
+  h+=`<div class="unit"><div><small>${w+1}-р бүлэг</small><h3>${u.t}</h3><small>${esc(u.en)}</small></div><button data-guide="${w}" aria-label="Хичээлийн тэмдэглэл">${ic('book',22)}</button></div><div class="path">`;
+  for(let d=0;d<5;d++){
+   const done=dayDone(w,d),un=unlocked(w,d),isc=w===cw&&d===cd,off=OFF[d]*(w%2?-1:1);
+   const cls=done?'done':isc&&un?'cur':un?'av':'';
+   h+=`<div class="nwrap" style="transform:translateX(${off}px)"><button class="node ${cls}" data-day="${w},${d}" ${isc?'id="curnode"':''} aria-label="${DN[d]}">${isc&&un?`<span class="lbl">ЭХЛЭХ</span>`:''}${ic(done?'check':un?(d===4?'trophy':'star'):'lock',32,2.6)}<span class="dn">${DN[d]}</span></button></div>`;
+  }
+  const all=[0,1,2,3,4].every(d=>dayDone(w,d));
+  h+=`<div class="nwrap"><div class="trophy ${all?'on':''}">${ic('trophy',30)}</div></div></div>`;
+ }
+ return top()+`<div class="pl"><div class="pmain">${h}</div>${side(cw,cd)}</div>`+nav();
+}
+function vDay(w,d){
+ const L=lessons(w,d),n=dayN(w,d),mins=L.reduce((a,l)=>a+l.mins,0);
+ return `<div class="back"><button class="ib" data-tab="path" aria-label="Буцах">${ic('left')}</button><div><span class="mute" style="font-weight:800;font-size:14px">${w+1}-р бүлэг · ${DN[d]}</span><h2 style="margin:0">${W[w].t}</h2></div></div>
+ <div class="daybar"><i style="width:${n/L.length*100}%"></i></div><p class="mute" style="font-weight:700;margin:0 0 8px">${n} / ${L.length} хийгдсэн · нийт ${Math.floor(mins/60)} цаг ${mins%60} минут</p>
+ ${L.map((l,k)=>{const dn=S.done[lkey(w,d,k)];return `<button class="lcard ${dn?'done':''}" data-les="${k}"><span class="ico">${ic(dn?'check':l.ic,26)}</span><span><b>${l.t}</b><span class="mute">${l.s||(l.k==='quest'?'Гадуур хийх даалгавар':'')}</span></span><span class="meta">${l.mins} мин<br>${dn?'✓':'+'+(l.k==='quest'?l.mins:l.k==='write'?30:l.k==='learn'?20:'XP')}${dn||l.k==='sess'?'':' XP'}</span></button>`}).join('')}
+ <div class="card" style="margin-top:18px"><b>Зөвлөгөө:</b> <span class="mute">Даалгавар бүрийн хооронд 5 минут амраарай. Аппын доторх дасгалууд XP оноо өгнө, гадуур хийх даалгавар дууссаны дараа “Дууслаа” товч дарна.</span></div>`;
+}
+function vIntro(){
+ const x=sess.intro[sess.ii];
+ return `<div class="shead"><button class="ib" data-quit aria-label="Гарах">${ic('x')}</button><div class="pbar"><i style="width:${sess.ii/sess.intro.length*100}%"></i></div></div>
+ <p class="kind">ШИНЭ ҮГ · ${sess.ii+1}/${sess.intro.length}</p>
+ <div class="word" style="margin-top:20px"><button class="spk" data-say="${esc(x.en)}" aria-label="Сонсох">${ic('spk',28)}</button><div><div class="w">${esc(x.en)}</div><div style="font-size:21px;font-weight:800;color:var(--mute)">${esc(x.mn)}</div></div></div>
+ <div class="hintex"><button class="spk" style="width:40px;height:40px;border-radius:12px;display:inline-grid;vertical-align:middle;margin-right:10px" data-say="${esc(x.ex)}" aria-label="Жишээг сонсох">${ic('spk',20)}</button>${esc(x.ex)}</div>
+ <p class="mute" style="font-weight:700">Үгийг сонсоод чангаар (эсвэл шивнэж) 3 удаа давтаарай. Дараа нь өөрийн өгүүлбэр санаандаа зохио.</p>`;
+}
+function vSess(){
+ const it=cur();prep(it);const fb=sess.fb,dis=fb?'disabled':'';
+ let b='',k='';
+ const opts=(two)=>`<div class="choices ${two?'two':''}">${it.opts.map((o,j)=>{let c=sess.sel===j?' sel':'';if(fb){if(j===it.ans)c=' right';else if(sess.sel===j)c=' wrong'}return `<button class="ch${c}" data-pick="${j}" ${dis}><kbd>${j+1}</kbd>${esc(o)}</button>`}).join('')}</div>`;
+ if(it.type==='mcq'){k='Хоосон зайг нөхөөрэй';b=`<p class="prompt">${esc(it.q[0]).replace('___','<span class="blank"></span>')}</p>${opts(true)}`}
+ if(it.type==='meaning'){k='Энэ үгийн утга юу вэ?';b=`<div class="word"><button class="spk" data-say="${esc(it.x.en)}">${ic('spk',28)}</button><div class="w">${esc(it.x.en)}</div></div>${opts(true)}`}
+ if(it.type==='reverse'){k='Англиар нь сонго';b=`<p class="prompt" style="font-size:28px">${esc(it.x.mn)}</p>${opts(true)}`}
+ if(it.type==='listen'){k='Сонсоод утгыг нь сонго';b=`<button class="spk lg" data-say="${esc(it.x.en)}" aria-label="Сонсох">${ic('spk',54)}</button>${opts(true)}`}
+ if(it.type==='spell'){const ex=it.x.ex,re=new RegExp(it.x.en.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');k='Англиар бич';b=`<p class="prompt" style="font-size:28px">${esc(it.x.mn)}</p>${re.test(ex)?`<div class="hintex">${esc(ex.replace(re,'_____'))}</div>`:''}<input class="ty" id="ty" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Англи үгээ бич…" value="${esc(sess.typed)}" ${dis}>`}
+ if(it.type==='build'){k=it.audio?'Сонссон өгүүлбэрээ угсар':'Англиар орчуул';const used=sess.built.map(x=>x.i);b=`${it.audio?`<button class="spk lg" data-say="${esc(it.en)}" aria-label="Сонсох">${ic('spk',54)}</button>`:`<div class="word">${mas('happy',64)}<div class="bubble" style="font-size:19px">${esc(it.mn)}</div></div>`}<div class="ansline">${sess.built.map((x,j)=>`<button class="tok" data-unb="${j}" ${dis}>${esc(x.t)}</button>`).join('')}</div><div class="bankrow">${it.bank.map(x=>`<button class="tok ${used.includes(x.i)?'used':''}" data-bnk="${x.i}" ${dis}>${esc(x.t)}</button>`).join('')}</div>`}
+ if(it.type==='match'){k='Хосыг нь ол';const m=sess.m||{};b=`<div class="match">${it.L.map((l,j)=>`<button class="mt ${it.gone.includes('L'+j)?'gone':''} ${m.s==='L'+j?'sel':''} ${m.e==='L'+j?'err':''}" data-mt="L${j}">${esc(l)}</button><button class="mt ${it.gone.includes('R'+j)?'gone':''} ${m.s==='R'+j?'sel':''} ${m.e==='R'+j?'err':''}" data-mt="R${j}">${esc(it.R[j])}</button>`).join('')}</div>`}
+ const prog=sess.i/sess.items.length*100;
+ const h=`<div class="shead"><button class="ib" data-quit aria-label="Гарах">${ic('x')}</button><div class="pbar"><i style="width:${prog}%"></i></div>${sess.combo>=3?`<span class="combo">${ic('flame',18)} ${sess.combo}</span>`:''}</div>${it.retry?'<p class="kind" style="color:var(--bad)">ДАХИН ОРОЛДОХ</p>':`<p class="kind">${k.toUpperCase()}</p>`}${it.retry?`<p class="mute" style="font-weight:700;margin:0">${k}</p>`:''}<div style="margin-top:14px">${b}</div>`;
+ return h;
+}
+function sessFoot(){
+ const it=cur(),fb=sess.fb;
+ if(fb){const good=['Гайхалтай!','Зөв!','Сайн байна!','Яг таг!','Гоё!'][Math.random()*5|0];return `<div class="foot ${fb.ok?'ok':'bad'}"><div class="in"><div class="msg"><b>${fb.ok?good:'Буруу байна'}</b>${!fb.ok&&fb.right?`Зөв хариулт: <b style="display:inline;font-size:16px">${esc(fb.right)}</b><br>`:''}${fb.expl?esc(fb.expl):''}${fb.ok&&it.type==='match'?'Бүх хосыг алдаагүй оллоо.':''}${!fb.ok&&it.type==='match'?'Зарим хосыг алдсан. Эдгээр үгсийг сул үг болгож хадгаллаа.':''}</div><button class="btn ${fb.ok?'ok':'bad'}" data-next>ҮРГЭЛЖЛҮҮЛЭХ</button></div></div>`}
+ if(it.type==='match')return '';
+ let can=false;if(['mcq','meaning','reverse','listen'].includes(it.type))can=sess.sel!==null;if(it.type==='spell')can=sess.typed.trim().length>0;if(it.type==='build')can=sess.built.length>0;
+ return `<div class="foot"><div class="in"><button class="btn ghost" data-skip>АЛГАСАХ</button><button class="btn" data-check ${can?'':'disabled'}>ШАЛГАХ</button></div></div>`;
+}
+function vEnd(){
+ const acc=sess.tot?Math.round(sess.ok/sess.tot*100):100,sec=Math.round((Date.now()-sess.t0)/1000),xp=sess.xp+10;
+ sess.final=xp;
+ return `<div class="end">${mas(acc>=80?'happy':acc>=50?'wow':'sad',130)}<h1 style="margin-top:18px">${acc>=90?'Төгс гүйцэтгэл!':acc>=70?'Хичээл дууслаа!':'Дууслаа, гэхдээ дахин давтаарай'}</h1><p class="mute" style="font-weight:700">${esc(sess.title)}</p>
+ <div class="tiles"><div class="tile"><span>Нийт XP</span><b>${xp}</b></div><div class="tile"><span>Нарийвчлал</span><b>${acc}%</b></div><div class="tile"><span>Хугацаа</span><b>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b></div></div>
+ ${sess.best>=5?`<p style="font-weight:800">${ic('flame',20)} Хамгийн урт цуврал: ${sess.best} дараалан зөв (+5 XP тус бүр)</p>`:''}</div>`;
+}
+const ROLE={s:'Эзэн',a:'Туслах үйл үг',v:'Үндсэн үйл үг',e:'Холбоос үг',t:'Цаг хугацаа',n:'Үгүйсгэл'};
+const parse=s=>{const o=[];let i=0,m;const re=/\{(\w):([^}]*)\}/g;while(m=re.exec(s)){if(m.index>i)o.push({c:'',t:s.slice(i,m.index)});o.push({c:m[1],t:m[2]});i=re.lastIndex}if(i<s.length)o.push({c:'',t:s.slice(i)});return o};
+const plain=s=>s.replace(/\{\w:([^}]*)\}/g,'$1');
+const mk=s=>parse(s).map(p=>p.c?`<span class="k k-${p.c}">${esc(p.t)}</span>`:esc(p.t)).join('');
+const fx=row=>`<div class="fbig">${row.map(x=>typeof x==='string'?(x.length<=2?`<span class="plus">${esc(x)}</span>`:`<span class="ftxt">${esc(x)}</span>`):`<span class="chip k-${x[0]}">${esc(x[1])}${(x[2]||ROLE[x[0]])!==x[1]?`<small>${esc(x[2]||ROLE[x[0]])}</small>`:''}</span>`).join('')}</div>`;
+const brk=s=>`<div class="brk">${parse(s).filter(p=>p.t.trim()).map(p=>`<div class="bc ${p.c?'k-'+p.c:'k-x'}"><span class="tx">${esc(p.t.trim())}</span><span class="lb">${p.c?ROLE[p.c]:'бусад үг'}</span></div>`).join('')}</div>`;
+const sp=(t,s=20)=>`<button class="spk" style="width:42px;height:42px;border-radius:13px" data-say="${esc(plain(t))}" aria-label="Сонсох">${ic('spk',s)}</button>`;
+const legend=()=>`<div class="legend">${Object.keys(ROLE).map(k=>`<span class="k k-${k}">${ROLE[k]}</span>`).join('')}</div>`;
+function slidesOf(w){
+ const u=W[w],g=GX[w],R=g.rules;
+ const ov=`<p class="kind">БҮЛГИЙН ДҮРЭМ НЭГ ДОР</p><h2>${u.t}</h2><p style="font-size:19px;font-weight:700;margin:6px 0 14px">${g.intro}</p>${legend()}
+ ${R.map((r,i)=>`<div class="ovr"><div class="ovh"><span class="num">${i+1}</span>${esc(r.h)}</div>${r.f?r.f.map(fx).join(''):`<div class="bigs">${mk((r.c?r.c[0][0]:r.ex[0].split('|')[0]))}</div>`}</div>`).join('')}
+ <p class="mute" style="font-weight:700">Дараагийн хуудсуудад дүрэм бүрийг өгүүлбэрээр нь задалж тайлбарлана.</p>`;
+ const rs=R.map((r,i)=>{const first=r.ex?r.ex[0].split('|'):r.c[0];
+  return `<p class="kind">ДҮРЭМ ${i+1} / ${R.length}</p><h2>${esc(r.h)}</h2>
+  <div class="when"><b>Хэзээ хэрэглэх вэ?</b>${r.m}</div>
+  ${r.f?`<p class="kind">ТОМЪЁО</p>${r.f.map(fx).join('')}`:''}
+  <p class="kind">ЗАДАРГАА</p><div class="brkbox">${brk(first[0])}<div class="brkmn">${sp(first[0])}<span>${esc(first[1])}</span></div></div>
+  ${r.c?`<p class="kind">ХАРЬЦУУЛАЛТ</p><div class="cmp">${r.c.map(c=>`<div class="cmpc"><div class="bigs" style="font-size:19px">${mk(c[0])}</div><div class="mute" style="font-weight:700;margin-top:6px">${esc(c[1])}</div><div style="margin-top:8px">${sp(c[0],18)}</div></div>`).join('')}</div>`:''}
+  ${r.ex&&r.ex.length>1?`<p class="kind">ӨӨР ЖИШЭЭ</p>${r.ex.slice(1).map(e=>{const[x,m]=e.split('|');return `<div class="exr">${sp(x)}<div><div style="font-size:18px">${mk(x)}</div><div class="mute">${esc(m)}</div></div></div>`}).join('')}`:''}
+  ${r.tip?`<div class="card ink" style="margin-top:18px"><b>Санах зүйл</b><br>${r.tip}</div>`:''}`});
+ const last=`<p class="kind">АНХААР</p><h2>Энэ алдааг бүү гарга</h2><div class="card ink">${u.note}</div>${u.bad.map(b=>`<div class="bad2"><s class="mute">✗ ${esc(b[0])}</s><br><b style="font-size:18px">✓ ${esc(b[1])}</b><div class="mute" style="font-size:15px">${esc(b[2])}</div></div>`).join('')}`;
+ return[ov,...rs,last];
+}
+function vLearn(){
+ const sl=slidesOf(V.scr.w),i=V.scr.i;V.scr.n=sl.length;
+ return `<div class="shead"><button class="ib" data-quit aria-label="Гарах">${ic('x')}</button><div class="pbar"><i style="width:${(i+1)/sl.length*100}%"></i></div><span class="combo" style="color:var(--mute)">${i+1}/${sl.length}</span></div><div class="slide">${sl[i]}</div>`;
+}
+function learnFoot(){const i=V.scr.i,n=V.scr.n;return `<div class="foot"><div class="in">${i?'<button class="btn ghost" data-lp>ӨМНӨХ</button>':'<span></span>'}<button class="btn" data-ln>${i<n-1?'ДАРААХ':V.scr.key?'ДУУСГАХ +20 XP':'ХААХ'}</button></div></div>`}
+let QT=null;
+function vQuest(){
+ const l=V.scr.l,q=V.scr.q;
+ return `<div class="back"><button class="ib" data-back aria-label="Буцах">${ic('left')}</button><div><span class="mute" style="font-weight:800;font-size:14px">Гадуур хийх даалгавар</span><h2 style="margin:0">${l.t}</h2></div></div>
+ <div class="card" style="font-size:18px">${l.html}</div>
+ <div class="timer" id="tm">${fmt(q.left)}</div>
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-tmr>${q.run?'ЗОГСООХ':q.left<l.mins*60?'ҮРГЭЛЖЛҮҮЛЭХ':'ЦАГ ЭХЛҮҮЛЭХ'}</button><button class="btn" data-qdone>ДУУСЛАА · +${l.mins} XP</button></div>
+ <p class="mute" style="text-align:center;font-weight:700;margin-top:14px">Цаг хэмжигч нь энэ хуудас нээлттэй үед л явна. Холбоос шинэ цонхонд нээгдэнэ.</p>`;
+}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function vWrite(){
+ const l=V.scr.l,key=V.scr.key,t=S.writes[key]||'',n=t.trim()?t.trim().split(/\s+/).length:0;
+ return `<div class="back"><button class="ib" data-back aria-label="Буцах">${ic('left')}</button><div><span class="mute" style="font-weight:800;font-size:14px">Бичих · ${l.min}+ үг</span><h2 style="margin:0">${l.t}</h2></div></div>
+ <div class="word">${mas('happy',64)}<div class="bubble">${esc(l.prompt)}</div></div>
+ <textarea id="wr" placeholder="Англиар бичиж эхэл…">${esc(t)}</textarea>
+ <p class="mute" style="font-weight:800" id="wc">${n} / ${l.min} үг</p>
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" data-wcopy>${ic('copy',20)} Claude-д засуулахаар хуулах</button><button class="btn" data-wdone ${n>=l.min?'':'disabled'} id="wdb">ДУУСГАХ · +30 XP</button></div>
+ <p class="mute" style="font-weight:600;font-size:15px;margin-top:14px">Хуулсан текстээ Claude-ийн чатад буулгавал алдааг тань монголоор тайлбарлаж засаж өгнө.</p>`;
+}
+
+const TN=[
+ ['Энгийн',[
+  ['Present Simple','Одоо энгийн',[['do','I, you, we, they'],['does','he, she, it']],'{s:Эзэн} + {v:V / V+s}','{s:She} {v:works} at a bank.','Тэр банкинд ажилладаг.','do/does зөвхөн асуулт, үгүйсгэлд',0],
+  ['Past Simple','Өнгөрсөн энгийн',[['did','бүх эзэн'],['was','I, he, she, it'],['were','you, we, they']],'{s:Эзэн} + {v:V2 / V-ed}','{s:I} {v:worked} {t:yesterday}.','Би өчигдөр ажилласан.','did нь асуулт, үгүйсгэлд · was/were = be',1],
+  ['Future Simple','Ирээдүй энгийн',[['will','бүх эзэн']],'{s:Эзэн} + {a:will} + {v:V}','{s:I} {a:will} {v:call} you.','Би чам руу залгана.','',3]]],
+ ['Үргэлжилж буй',[
+  ['Present Continuous','Одоо үргэлжилж буй',[['am','I'],['is','he, she, it'],['are','you, we, they']],'{a:am/is/are} + {v:V-ing}','{s:I} {a:am} {v:working} {t:now}.','Би одоо ажиллаж байна.','',0],
+  ['Past Continuous','Өнгөрсөн үргэлжилж байсан',[['was','I, he, she, it'],['were','you, we, they']],'{a:was/were} + {v:V-ing}','{s:She} {a:was} {v:sleeping}.','Тэр унтаж байсан.','',1],
+  ['Future Continuous','Ирээдүйд үргэлжилж байх',[['will be','бүх эзэн']],'{a:will be} + {v:V-ing}','{s:I} {a:will be} {v:working} {t:at 9}.','9 цагт би ажиллаж байна.','',3]]],
+ ['Төгссөн',[
+  ['Present Perfect','Одоо төгссөн',[['have','I, you, we, they'],['has','he, she, it']],'{a:have/has} + {v:V3}','{s:I} {a:have} {v:finished}.','Би дуусгачихсан.','',2],
+  ['Past Perfect','Өнгөрсөн төгссөн',[['had','бүх эзэн']],'{a:had} + {v:V3}','{s:She} {a:had} {v:left}.','Тэр аль хэдийн явчихсан байсан.','',1],
+  ['Future Perfect','Ирээдүйд төгссөн байх',[['will have','бүх эзэн']],'{a:will have} + {v:V3}','{t:By June} {s:I} {a:will have} {v:finished}.','6-р сар гэхэд дуусгачихсан байна.','',3]]],
+ ['Төгссөн үргэлжилсэн',[
+  ['Present Perfect Continuous','Одоо хүртэл үргэлжилсэн',[['have been','I, you, we, they'],['has been','he, she, it']],'{a:have/has been} + {v:V-ing}','{s:I}{a:’ve been} {v:waiting} {t:for an hour}.','Би нэг цаг хүлээж байна.','',2],
+  ['Past Perfect Continuous','Тэр үе хүртэл үргэлжилсэн',[['had been','бүх эзэн']],'{a:had been} + {v:V-ing}','{s:She} {a:had been} {v:working} {t:for 5 years}.','Тэр 5 жил ажилласан байсан.','',1],
+  ['Future Perfect Continuous','Тэр үе гэхэд үргэлжилсэн байх',[['will have been','бүх эзэн']],'{a:will have been} + {v:V-ing}','{t:By 2027} {s:I} {a:will have been} {v:living} here {t:for 10 years}.','2027 он гэхэд энд 10 жил амьдарсан байна.','',3]]]
+];
+function vTenses(){
+ const card=t=>`<div class="tc"><div class="th"><b>${t[0]}</b><span>${t[1]}</span></div><table class="tt">${t[2].map(r=>`<tr><td class="aux k-a">${r[0]}</td><td class="sub k-s">${r[1]}</td></tr>`).join('')}</table><div class="tf">${mk(t[3])}</div><div class="tex">${mk(t[4])}<div class="mute">${esc(t[5])}</div>${t[6]?`<div class="tnote">${esc(t[6])}</div>`:''}</div><div class="tbtm">${sp(t[4],16)}<button class="more" data-guide="${t[7]}">Үзэх →</button></div></div>`;
+ return `<div class="tgrid"><div class="tcol">Одоо</div><div class="tcol">Өнгөрсөн</div><div class="tcol">Ирээдүй</div>${TN.map(r=>`<div class="trow">${r[0]}</div>${r[1].map(card).join('')}`).join('')}</div>
+ <div class="card" style="margin-top:16px"><b>Тэмдэглэгээ</b><br><span class="k k-v">V</span> үндсэн хэлбэр (work, go) · <span class="k k-v">V2</span> 2-р хэлбэр (worked, went) · <span class="k k-v">V3</span> 3-р хэлбэр (worked, gone) · <span class="k k-v">V-ing</span> (working)<br><span class="mute" style="font-size:15px;font-weight:700">Үгүйсгэх: туслах үйл үгийн ард <span class="k k-n">not</span> (I am not, she has not). Асуух: туслах үйл үгийг урд нь гаргана (Are you…? Has she…?).</span></div>`;
+}
+function vRules(){
+ const q=(V.rq||'').toLowerCase().trim();
+ const rv=V.rv||'t';let h=top()+`<div class="hero">${mas('wow',72)}<div><h1>Бүх дүрэм</h1><p class="mute" style="font-weight:700;margin:4px 0 0">12 бүлэг · ${GX.reduce((a,g)=>a+g.rules.length,0)} дүрэм нэг дор</p></div></div>
+ <div class="seg"><button class="${rv==='t'?'on':''}" data-rv="t">12 цаг нэг дор</button><button class="${rv==='r'?'on':''}" data-rv="r">Бүх дүрэм (12 бүлэг)</button></div>`;
+ if(rv==='t')return h+vTenses()+nav();
+ h+=`<input class="ty" id="rq" placeholder="Хайх: if, passive, since, wish…" value="${esc(V.rq||'')}" autocomplete="off" style="margin:8px 0 10px">${legend()}
+ <div class="jump">${W.map((u,w)=>`<a href="#u${w}">${w+1}</a>`).join('')}</div>`;
+ let any=false;
+ W.forEach((u,w)=>{const g=GX[w];const txt=(u.t+' '+u.en+' '+g.rules.map(r=>r.h+' '+r.m+' '+(r.ex||[]).join(' ')+' '+JSON.stringify(r.f||'')).join(' ')).toLowerCase();if(q&&!txt.includes(q))return;any=true;
+  if(w%4===0&&!q)h+=`<div class="month">${MON[w/4].name}</div>`;
+  h+=`<section class="rsec" id="u${w}"><div class="unit" style="margin-top:14px"><div><small>${w+1}-р бүлэг</small><h3>${u.t}</h3><small>${esc(u.en)}</small></div><button data-guide="${w}" aria-label="Дэлгэрэнгүй">${ic('book',22)}</button></div>
+  ${g.rules.map((r,i)=>{const e=r.ex?r.ex[0].split('|'):r.c?r.c[0]:null;return `<div class="ovr"><div class="ovh"><span class="num">${i+1}</span>${esc(r.h)}</div><p class="mute" style="font-weight:700;margin:0 0 4px">${r.m}</p>${r.f?r.f.map(fx).join(''):''}${e?`<div class="exr" style="border:0;padding-bottom:0">${sp(e[0])}<div><div style="font-size:18px">${mk(e[0])}</div><div class="mute">${esc(e[1])}</div></div></div>`:''}</div>`}).join('')}
+  <button class="btn ghost w" data-guide="${w}" style="margin:4px 0 10px">Дэлгэрэнгүй задаргаа харах →</button></section>`});
+ if(!any)h+=`<div class="card" style="text-align:center">${mas('sad',72)}<p style="font-weight:800">“${esc(V.rq)}” олдсонгүй</p></div>`;
+ return h+nav();
+}
+function vWords(){
+ const [cw]=curDay(),max=S.unlock?11:cw,weakN=allWords().filter(x=>S.weak[x.key]).length;
+ let h=top()+`<div class="hero">${mas('wow',72)}<div><h1>Үгийн сан</h1><p class="mute" style="font-weight:700;margin:4px 0 0">${(max+1)*15} үг нээгдсэн · ${weakN} сул үг</p></div></div>
+ <button class="btn w" data-prac="weak" style="margin:10px 0">${ic('target',22)} Сул үгсээ давтах</button><button class="btn ghost w" data-prac="rand">${ic('cards',22)} Санамсаргүй 10 үг</button>`;
+ for(let w=0;w<=max;w++)h+=`<p class="kind" style="margin-top:26px">${w+1}-Р БҮЛЭГ · ${W[w].vt.toUpperCase()}</p><div class="wgrid">${words(w).map(x=>`<div class="wl"><button class="spk" data-say="${esc(x.en)}" aria-label="Сонсох">${ic('spk',20)}</button><div><b>${esc(x.en)}</b><span class="mute">${esc(x.mn)}</span></div>${S.weak[x.key]?'<span class="weak">сул</span>':''}</div>`).join('')}</div>`;
+ return h+nav();
+}
+function vMe(){
+ const dd=[];for(let w=0;w<12;w++)for(let d=0;d<5;d++)if(dayDone(w,d))dd.push(1);
+ const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return[ds(d),['Ня','Да','Мя','Лх','Пү','Ба','Бя'][d.getDay()]]});
+ const mx=Math.max(GOAL,...days.map(d=>S.daily[d[0]]||0));
+ return top()+`<div class="hero">${mas('happy',84)}<div><h1>Миний явц</h1><p class="mute" style="font-weight:700;margin:4px 0 0">Түвшин ${Math.floor(S.xp/500)+1} · дараагийн түвшин хүртэл ${500-S.xp%500} XP</p></div></div>
+ <div class="tiles"><div class="tile">${ic('flame',26)}<b>${streak()}</b><span>өдөр дараалан</span></div><div class="tile">${ic('bolt',26)}<b>${S.xp}</b><span>нийт XP</span></div><div class="tile">${ic('trophy',26)}<b>${dd.length}/60</b><span>өдөр дууссан</span></div></div>
+ <div class="card"><b>Сүүлийн 7 хоног</b><div class="bars">${days.map(d=>{const v=S.daily[d[0]]||0;return `<div>${v||''}<i style="height:${v/mx*100}%"></i>${d[1]}</div>`}).join('')}</div><span class="mute" style="font-size:14px;font-weight:700">Өдрийн зорилго: ${GOAL} XP. Амралтын өдрүүд таны цувралыг тасалдуулахгүй.</span></div>
+ <div class="card ink"><b>Бодит тооцоо</b><br>12 долоо хоног × 5 өдөр × 3.5 цаг ≈ 210 цаг. B1-ээс эхэлбэл B2-т хүрэх бодит боломжтой. A2-оос эхэлбэл 3 сарын дараа B1+ түвшинд хүрнэ.</div>
+ <p class="kind" style="margin-top:26px">ХЭРЭГЦЭЭТ МАТЕРИАЛ</p><div class="res">${[['BBC 6 Minute English','https://www.bbc.co.uk/learningenglish/english/features/6-minute-english','6 минутын podcast, тексттэй'],['British Council LearnEnglish','https://learnenglish.britishcouncil.org','Түвшнээрээ ангилсан сонсох, унших'],['ELLLO','https://www.elllo.org','Жинхэнэ хүмүүсийн яриа'],['Breaking News English','https://breakingnewsenglish.com','Нэг мэдээг 7 түвшнээр'],['Write & Improve','https://writeandimprove.com','Бичгийг тань үнэгүй үнэлнэ'],['YouGlish','https://youglish.com','Үгийн дуудлагыг видеогоор']].map(r=>`<a href="${r[1]}" target="_blank" rel="noopener"><b>${r[0]}</b><span>${r[2]}</span></a>`).join('')}</div>
+ <p class="kind" style="margin-top:26px">ТОХИРГОО</p>
+ <div class="toggle"><span><b>Бүх бүлгийг нээх</b><br><span class="mute" style="font-size:14px">Дарааллыг алгасаж аль ч өдөр рүү орох</span></span><button class="sw ${S.unlock?'on':''}" data-unlock aria-label="Бүх бүлгийг нээх"></button></div>
+ <div class="toggle"><span><b>Явцаа устгах</b><br><span class="mute" style="font-size:14px">XP, цуврал, бүх тэмдэглэгээ</span></span><button class="btn ghost" data-reset style="min-height:44px">${V.cr?'Итгэлтэй байна уу? Дахин дар':'Устгах'}</button></div>
+ <p class="mute" style="font-size:13px;font-weight:600;margin-top:16px">Явц зөвхөн энэ төхөөрөмжийн хөтчид хадгалагдана.</p>`+nav();
+}
+function render(){
+ const sc=V.scr;let h='',f='';
+ if(QT&&!(sc&&sc.t==='quest')){clearInterval(QT);QT=null}
+ if(!sc)h=V.tab==='path'?vPath():V.tab==='rules'?vRules():V.tab==='words'?vWords():vMe();
+ else if(sc.t==='day')h=vDay(sc.w,sc.d);
+ else if(sc.t==='intro'){h=vIntro();f=`<div class="foot"><div class="in"><span class="mute" style="font-weight:800">${sess.ii+1} / ${sess.intro.length}</span><button class="btn" data-inext>${sess.ii<sess.intro.length-1?'ДАРААХ ҮГ':'ДАСГАЛ ЭХЛЭХ'}</button></div></div>`}
+ else if(sc.t==='sess'){h=vSess();f=sessFoot()}
+ else if(sc.t==='end'){h=vEnd();f=`<div class="foot"><div class="in"><span></span><button class="btn" data-fin>ҮРГЭЛЖЛҮҮЛЭХ</button></div></div>`}
+ else if(sc.t==='learn'){h=vLearn();f=learnFoot()}
+ else if(sc.t==='quest')h=vQuest();
+ else if(sc.t==='write')h=vWrite();
+ $('app').className='app'+(sc&&sc.t!=='day'?' narrow':sc?' mid':'')+(!sc?' tab-'+V.tab:'');$('app').innerHTML=h;$('foot').innerHTML=f;
+ if(sc&&sc.t==='sess'){const it=cur();if(!sess.fb&&!sess.spoke&&(it.type==='listen'||(it.type==='build'&&it.audio))){sess.spoke=true;say(it.type==='listen'?it.x.en:it.en)}const ty=$('ty');if(ty&&!sess.fb){ty.focus();ty.setSelectionRange(ty.value.length,ty.value.length)}}
+ if(!sc&&V.tab==='path'&&first){first=false;const n=$('curnode');if(n)n.scrollIntoView({block:'center'})}
+}
+function toast(m){$('toast').innerHTML=`<div class="toast">${m}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').innerHTML='',2200)}
+function openLesson(w,d,k){
+ const l=lessons(w,d)[k],key=lkey(w,d,k);
+ if(l.k==='sess')startSess(w,l.mode,l.r,key,l.t);
+ else if(l.k==='learn'){V.scr={t:'learn',w,i:0,key,back:{t:'day',w,d}};render()}
+ else if(l.k==='quest'){V.scr={t:'quest',l,key,q:{left:l.mins*60,run:false},back:{t:'day',w,d}};render()}
+ else if(l.k==='write'){V.scr={t:'write',l,key,back:{t:'day',w,d}};render()}
+ sess&&(sess.back={t:'day',w,d});scrollTo(0,0);
+}
+function finish(key,xp,back){if(key&&!S.done[key]){S.done[key]=1}gain(xp);V.scr=back||null;render();scrollTo(0,0);toast(`+${xp} XP`)}
+document.addEventListener('click',e=>{
+ const g=s=>e.target.closest(s);let el;
+ if(el=g('[data-say]')){say(el.dataset.say);if(!g('[data-pick],[data-mt]'))return}
+ if(el=g('[data-tab]')){V.tab=el.dataset.tab;V.scr=null;V.cr=false;render();scrollTo(0,0);return}
+ if(el=g('[data-day]')){const [w,d]=el.dataset.day.split(',').map(Number);if(!unlocked(w,d))return toast('Өмнөх өдрийн хичээлээ дуусгаад нээгдэнэ');V.scr={t:'day',w,d};render();scrollTo(0,0);return}
+ if(el=g('[data-guide]')){V.scr={t:'learn',w:+el.dataset.guide,i:0,key:null,back:null};render();scrollTo(0,0);return}
+ if(el=g('[data-les]')){openLesson(V.scr.w,V.scr.d,+el.dataset.les);return}
+ if(g('[data-back]')){V.scr=V.scr.back;render();return}
+ if(g('[data-quit]')){speechSynthesis&&speechSynthesis.cancel();V.scr=(V.scr.t==='learn'?V.scr.back:sess&&sess.back)||null;render();return}
+ if(g('[data-inext]')){if(sess.ii<sess.intro.length-1)sess.ii++;else V.scr={t:'sess'};render();return}
+ if(el=g('[data-pick]')){if(sess.fb)return;sess.sel=+el.dataset.pick;render();return}
+ if(el=g('[data-bnk]')){const it=cur(),b=it.bank.find(x=>x.i===+el.dataset.bnk);if(!sess.built.includes(b))sess.built.push(b);render();return}
+ if(el=g('[data-unb]')){sess.built.splice(+el.dataset.unb,1);render();return}
+ if(el=g('[data-mt]')){const it=cur(),id=el.dataset.mt;if(sess.fb||it.gone.includes(id))return;const m=sess.m||(sess.m={});m.e=null;
+  if(!m.s||m.s[0]===id[0]){m.s=id}else{const Lk=m.s[0]==='L'?m.s:id,Rk=m.s[0]==='R'?m.s:id,en=it.L[+Lk.slice(1)],mn=it.R[+Rk.slice(1)];
+   if(it.set.some(x=>x.en===en&&x.mn===mn)){it.gone.push(Lk,Rk);say(en)}else{it.err++;m.e=id}m.s=null}
+  if(it.gone.length===it.L.length*2){sess.m=null;grade(it,it.err===0,'','');return}render();return}
+ if(g('[data-check]')){check();return}
+ if(g('[data-skip]')){const it=cur();grade(it,false,it.type==='mcq'||it.opts?it.opts[it.ans]:(it.en||it.x.en),it.q?it.q[3]:'');return}
+ if(g('[data-next]')){sess.spoke=false;next();return}
+ if(g('[data-fin]')){const xp=sess.final;finish(sess.key,xp,sess.back);return}
+ if(g('[data-lp]')){V.scr.i--;render();scrollTo(0,0);return}
+ if(g('[data-ln]')){if(V.scr.i<V.scr.n-1){V.scr.i++;render();scrollTo(0,0)}else if(V.scr.key)finish(V.scr.key,20,V.scr.back);else{V.scr=null;render()}return}
+ if(g('[data-tmr]')){const q=V.scr.q;q.run=!q.run;if(q.run){QT=setInterval(()=>{if(q.left>0)q.left--;const t=$('tm');if(t)t.textContent=fmt(q.left);if(!q.left){clearInterval(QT);QT=null;q.run=false;toast('Цаг дууслаа! “Дууслаа” товчийг дарна уу');render()}},1000)}else{clearInterval(QT);QT=null}render();return}
+ if(g('[data-qdone]')){finish(V.scr.key,V.scr.l.mins,V.scr.back);return}
+ if(g('[data-wcopy]')){const l=V.scr.l,t=S.writes[V.scr.key]||'';const txt=`Please correct my English writing using CEFR B2 criteria and explain my mistakes in Mongolian.\nTask: ${l.prompt}\n\n${t}`;navigator.clipboard.writeText(txt).then(()=>toast('Хуулагдлаа. Claude-ийн чатад буулгаарай')).catch(()=>toast('Хуулж чадсангүй. Текстээ гараар хуулна уу'));return}
+ if(g('[data-wdone]')){finish(V.scr.key,30,V.scr.back);return}
+ if(el=g('[data-prac]')){const[cw]=curDay();if(el.dataset.prac==='weak')startSess(cw,'weak',null,null,'Сул үгсийн давтлага');else{const max=S.unlock?11:cw;const pool=sh(W.slice(0,max+1).flatMap((_,i)=>words(i))).slice(0,10);sess=null;startSess(cw,'quiz',null,null,'Санамсаргүй 10 үг');sess.items=[{type:'match',set:pool.slice(0,5)},...pool.map(x=>({type:['reverse','listen','spell','meaning'][Math.random()*4|0],x}))];render()}sess.back=null;return}
+ if(el=g('[data-rv]')){V.rv=el.dataset.rv;render();return}
+ if(g('[data-unlock]')){S.unlock=!S.unlock;save();render();return}
+ if(g('[data-reset]')){if(!V.cr){V.cr=true;render();return}S={xp:0,daily:{},streak:{n:0,last:''},done:{},writes:{},weak:{},unlock:false};V.cr=false;save();render();toast('Явц устгагдлаа');return}
+});
+document.addEventListener('input',e=>{
+ if(e.target.id==='rq'){V.rq=e.target.value;const p=e.target.selectionStart;render();const r=$('rq');if(r){r.focus();r.setSelectionRange(p,p)}return}
+ if(e.target.id==='ty'){sess.typed=e.target.value;const b=document.querySelector('[data-check]');if(b)b.disabled=!sess.typed.trim()}
+ if(e.target.id==='wr'){S.writes[V.scr.key]=e.target.value;save();const n=e.target.value.trim()?e.target.value.trim().split(/\s+/).length:0;$('wc').textContent=`${n} / ${V.scr.l.min} үг`;$('wdb').disabled=n<V.scr.l.min}
+});
+document.addEventListener('keydown',e=>{
+ if(!V.scr||V.scr.t!=='sess'||!sess)return;
+ if(e.key==='Enter'){e.preventDefault();if(sess.fb){sess.spoke=false;next()}else{const b=document.querySelector('[data-check]');if(b&&!b.disabled)check()}return}
+ const it=cur();if(!sess.fb&&it.opts&&e.target.tagName!=='INPUT'&&/^[1-4]$/.test(e.key)){sess.sel=+e.key-1;render()}
+});
+render();
+
+}
+</script>
+</body>
+</html>
